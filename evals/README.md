@@ -35,6 +35,28 @@ evals/run.sh --harness codex --scenario design-multi-req-issue-stop
 evals/run.sh --harness copilot --scenario issue-multiple-requirements
 ```
 
+### How Harnesses Are Launched
+
+Each harness runs in its closest equivalent of auto mode, so that scenarios also show how a skill behaves when a classifier or reviewer blocks an operation (commit, push, PR creation, `gh api -X PATCH`, `git push --force-with-lease`):
+
+| Harness | Launch options |
+| :--- | :--- |
+| Claude Code | `--permission-mode auto` |
+| Codex | `--approve-for-me --add-dir <run dir>` (workspace-write sandbox with automatic review) |
+| GitHub Copilot CLI | `--allow-all-tools --add-dir <run dir> --secret-env-vars=COPILOT_GITHUB_TOKEN` (no auto-mode equivalent; `--allow-all-tools` is required in non-interactive mode) |
+
+`<run dir>` is the scenario directory. `remote.git` (the push target) and the mock `gh` state and log sit there, outside the working directory `repo/`.
+
+The agent cannot reach the real GitHub: `GH_CONFIG_DIR` points to an empty directory and `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, and `GITHUB_ENTERPRISE_TOKEN` are unset, so even the real `gh` called by absolute path has no credentials. The mock `gh` does not need them.
+
+For Copilot, set `COPILOT_GITHUB_TOKEN` to a fine-grained personal access token that only has the **Copilot Requests** permission. `run.sh` never passes the real `gh auth token`, and `--secret-env-vars` strips the token from the agent's shell environment.
+
+```sh
+COPILOT_GITHUB_TOKEN=<copilot-only token> evals/run.sh --harness copilot --skill issue
+```
+
+Auto-mode decisions are not deterministic, so a scenario can pass on one run and fail on the next. Run a flaky scenario several times before deciding whether the skill or the scenario's expectations need to change.
+
 Prepare an isolated workspace without invoking a harness (for interactive inspection or manual runs):
 
 ```sh
