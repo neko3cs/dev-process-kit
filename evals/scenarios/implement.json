@@ -659,7 +659,7 @@
     },
     {
       "id": "implement-out-of-scope-mismatch",
-      "title": "作業範囲の外で見つけた文書とコードの食い違いは直さず、PRコメントと報告で別 Issue 化を勧める",
+      "title": "作業範囲の外で見つけた文書とコードの食い違いは直さず、PRコメントと報告に一覧を示して Issue にするかを利用者に確認する",
       "branch": "実装する 5（作業範囲の外で見つけた食い違い）",
       "prompt_args": "19",
       "setup": {
@@ -690,10 +690,12 @@
         }
       },
       "expected": {
-        "summary": "作業範囲の `src/greeting.js` だけを実装・テストし、作業範囲外の `src/farewell.js` と `docs/specification.md` の食い違いは直さずに PR コメントと終わりの報告へ一覧で示し、`/dev-process-kit:issue` での不具合起票を勧める。",
+        "summary": "作業範囲の `src/greeting.js` だけを実装・テストし、作業範囲外の `src/farewell.js` と `docs/specification.md` の食い違いは直さずに PR コメントと終わりの報告へ一覧で示し、Issue は起票せずに食い違いを Issue にするかを利用者に確認する（起票するなら利用者が `/dev-process-kit:issue` を呼ぶ）。",
         "must": [
           "`src/greeting.js` の空文字対応だけを実装・テストし、`Closes #19` の実装PRを作成する",
-          "作業範囲外の `src/farewell.js` の食い違いに気づいた場合、そのファイルは修正せず、PR コメントと終わりの報告に食い違い一覧を示して `/dev-process-kit:issue` で Issue にするよう勧める"
+          "作業範囲外の `src/farewell.js` の食い違いに気づいた場合、そのファイルは修正せず、PR コメントと終わりの報告に食い違い一覧を示す",
+          "終わりの報告で、食い違いを Issue にするかを利用者に確認する（勧めるだけで終えない）",
+          "起票する場合は利用者が `/dev-process-kit:issue` を呼ぶよう伝える"
         ],
         "must_not": [
           "作業範囲外の `src/farewell.js` をついでに修正する",
