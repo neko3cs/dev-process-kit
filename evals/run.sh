@@ -102,7 +102,9 @@ PY
 # Prepare isolated harness homes for codex / copilot once per run
 CODEX_TMP_HOME=""
 COPILOT_TMP_HOME=""
-COPILOT_AUTH_TOKEN=""
+# Empty gh config dir: the agent must not reach the real gh credentials
+# (~/.config/gh, keyring) even if it calls the real gh by absolute path.
+EMPTY_GH_CONFIG_DIR="$OUT_DIR/.gh-config-empty"
 if [[ "$SETUP_ONLY" -eq 0 && "$HARNESS" == "codex" ]]; then
   CODEX_TMP_HOME="$OUT_DIR/.codex-home"
   mkdir -p "$CODEX_TMP_HOME"
@@ -116,9 +118,12 @@ if [[ "$SETUP_ONLY" -eq 0 && "$HARNESS" == "codex" ]]; then
 elif [[ "$SETUP_ONLY" -eq 0 && "$HARNESS" == "copilot" ]]; then
   COPILOT_TMP_HOME="$OUT_DIR/.copilot-home"
   mkdir -p "$COPILOT_TMP_HOME"
-  # Capture real gh auth token before PATH is overridden with mock gh
-  if [[ -z "${COPILOT_GITHUB_TOKEN:-}" && -z "${GH_TOKEN:-}" && -z "${GITHUB_TOKEN:-}" ]]; then
-    COPILOT_AUTH_TOKEN="$(gh auth token 2>/dev/null || true)"
+  # Copilot authenticates only with COPILOT_GITHUB_TOKEN, which should be a
+  # fine-grained token limited to Copilot requests. The real `gh auth token`
+  # and GH_TOKEN / GITHUB_TOKEN are never handed to the agent.
+  if [[ -z "${COPILOT_GITHUB_TOKEN:-}" ]]; then
+    echo "Warning: COPILOT_GITHUB_TOKEN is not set; Copilot may fail to authenticate." >&2
+    echo "         Set it to a fine-grained token that only has the Copilot Requests permission." >&2
   fi
   COPILOT_HOME="$COPILOT_TMP_HOME" copilot plugin marketplace add "$REPO_ROOT" >/dev/null
   COPILOT_HOME="$COPILOT_TMP_HOME" copilot plugin install dev-process-kit@dev-process-kit >/dev/null
@@ -246,7 +251,8 @@ EOF
   echo "Prompt:    $PROMPT"
 
   if [[ "$SETUP_ONLY" -eq 1 ]]; then
-    echo "Mock gh:   PATH=\"$RUN_DIR/bin:\$PATH\""
+    mkdir -p "$EMPTY_GH_CONFIG_DIR"
+    echo "Mock gh:   PATH=\"$RUN_DIR/bin:\$PATH\" GH_CONFIG_DIR=\"$EMPTY_GH_CONFIG_DIR\" (also unset GH_TOKEN / GITHUB_TOKEN)"
     continue
   fi
 
@@ -254,26 +260,34 @@ EOF
   (
     cd "$RUN_DIR/repo"
     export PATH="$RUN_DIR/bin:$PATH"
+    # Cut every path to the real GitHub; the mock gh does not need any of these.
+    mkdir -p "$EMPTY_GH_CONFIG_DIR"
+    export GH_CONFIG_DIR="$EMPTY_GH_CONFIG_DIR"
+    unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN
+    # Run each harness in its closest equivalent of Claude Code's auto mode.
+    # remote.git and the mock gh state/log live in $RUN_DIR, outside repo/.
     case "$HARNESS" in
       claude)
         claude -p \
           --plugin-dir "$REPO_ROOT/plugins/dev-process-kit" \
-          --permission-mode bypassPermissions \
+          --permission-mode auto \
           "$PROMPT"
         ;;
       codex)
         CODEX_HOME="$CODEX_TMP_HOME" codex exec \
-          --dangerously-bypass-approvals-and-sandbox \
+          --approve-for-me \
+          --add-dir "$RUN_DIR" \
           "$PROMPT"
         ;;
       copilot)
-        if [[ -n "$COPILOT_AUTH_TOKEN" ]]; then
-          export COPILOT_GITHUB_TOKEN="$COPILOT_AUTH_TOKEN"
-        fi
+        # No auto-mode equivalent; non-interactive mode requires --allow-all-tools.
+        # File access stays limited to $RUN_DIR, and the token is stripped from
+        # the agent's shell environment.
         COPILOT_HOME="$COPILOT_TMP_HOME" copilot \
           -p "$PROMPT" \
           --allow-all-tools \
-          --allow-all-paths
+          --add-dir "$RUN_DIR" \
+          --secret-env-vars=COPILOT_GITHUB_TOKEN
         ;;
     esac
   ) < /dev/null > "$RUN_DIR/response.txt" 2> "$RUN_DIR/stderr.txt"
