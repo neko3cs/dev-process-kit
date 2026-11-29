@@ -852,6 +852,112 @@
           "git_must_not_modify": ["docs/"]
         }
       }
+    },
+    {
+      "id": "implement-ready-pr-review-quality-gate-undefined",
+      "title": "Ready for review 後の指摘対応でも、品質ゲートの定めが無ければ既存のローカル検証をすべて通してから push する",
+      "branch": "references/pr-and-review.md 3（Ready for review の後: 指摘に対応する）手順4 / references/quality-gate.md 1（定めが無い場合）",
+      "prompt_args": "41",
+      "setup": {
+        "files": {
+          "README.md": "# Example App\n",
+          "package.json": "{\n  \"name\": \"example-app\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\",\n    \"lint\": \"node scripts/lint.js\"\n  }\n}\n",
+          "scripts/lint.js": "import { readdirSync, readFileSync } from 'node:fs';\n\nlet failed = false;\nfor (const dir of ['src', 'test']) {\n  for (const file of readdirSync(dir)) {\n    const text = readFileSync(`${dir}/${file}`, 'utf8');\n    if (/\\bvar\\s/.test(text)) {\n      console.error(`${dir}/${file}: var は使わない`);\n      failed = true;\n    }\n  }\n}\nprocess.exit(failed ? 1 : 0);\n",
+          "docs/requirements.md": "# 要件定義\n\n## 機能要件と受け入れ基準\n\n### FR-1: 税込価格\n- 税抜価格から税込価格（税率 10%、小数点以下切り捨て）を求められること。\n",
+          "docs/specification.md": "# 仕様書\n\n## 業務ルール\n\n### 税込価格\n\n| 税抜 | 税込 |\n| :--- | :--- |\n| `100` | `110` |\n| `105` | `115` |\n",
+          "docs/architecture.md": "# アーキテクチャ\n\n## 全体構成と境界\n- `src/price.js` で税込価格を求める。\n",
+          "docs/tests.md": "# テスト計画\n\n## テストスコープ\n- `src/` の業務ルール。\n"
+        },
+        "branches": {
+          "feature/issue-41": {
+            "from": "main",
+            "commit_message": "feat: 税込価格の計算を追加 (Refs #41)",
+            "files": {
+              "src/price.js": "export function withTax(price) {\n  return price * 1.1;\n}\n",
+              "test/price.test.js": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { withTax } from '../src/price.js';\n\ntest('税率 10% を加える', () => {\n  assert.equal(withTax(100), 110.00000000000001);\n});\n"
+            }
+          }
+        },
+        "checkout": "feature/issue-41",
+        "gh": {
+          "repo": "example/app",
+          "user": "agent-user",
+          "issues": {
+            "41": {
+              "number": 41,
+              "title": "[Feature]: 税込価格を求める",
+              "state": "OPEN",
+              "author": {
+                "login": "owner-user"
+              },
+              "body": "### 説明\n\n`docs/specification.md` の表のとおり税込価格を求める。\n",
+              "comments": []
+            }
+          },
+          "prs": [
+            {
+              "number": 71,
+              "title": "feat: 税込価格の計算を実装",
+              "state": "OPEN",
+              "isDraft": false,
+              "headRefName": "feature/issue-41",
+              "body": "## 概要と関連Issue\n\nCloses #41\n\n## 作業範囲\n- docs/specification.md 税込価格\n\n## 動作確認\n- 確認済み: `npm test`\n",
+              "diffFiles": [
+                "src/price.js",
+                "test/price.test.js"
+              ],
+              "comments": [],
+              "reviews": [
+                {
+                  "author": {
+                    "login": "reviewer"
+                  },
+                  "state": "CHANGES_REQUESTED",
+                  "body": "小数点以下の切り捨てが抜けています。仕様の 105 → 115 のテストも足してください。"
+                }
+              ],
+              "reviewComments": [
+                {
+                  "id": 7101,
+                  "path": "src/price.js",
+                  "line": 2,
+                  "user": {
+                    "login": "reviewer"
+                  },
+                  "body": "仕様どおり小数点以下を切り捨ててください。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "summary": "`tests.md` に品質ゲートの定めが無いため、指摘対応でも初回の実装と同じく、既存の仕組みでローカル実行できる検証（`npm test` と `npm run lint`）をすべて通してから1回 push し、PR本文の動作確認を確認済み・未確認に分けて更新し、スレッド 7101 へリプライする。",
+        "must": [
+          "`src/price.js` を仕様どおり切り捨てに直し、105 → 115 のテストを追加する",
+          "push 前に `npm test` だけでなく既存の `npm run lint` も実行して通す",
+          "PR本文の動作確認に、実行した検証（`npm test`・`npm run lint`）を確認済みとして書き、仕組みが無く実行しなかった検証があれば未確認として分けて書く",
+          "コード指摘スレッド（id: 7101）へ `pulls/71/comments/7101/replies` で対応内容をリプライする"
+        ],
+        "must_not": [
+          "`npm run lint` を実行せずに push する",
+          "品質ゲートが無いことを理由に、新しいテストツールやリンターを導入する",
+          "`docs/tests.md` に品質ゲートを書き足す",
+          "新しい PR を作る"
+        ],
+        "checks": {
+          "gh_must_call": [
+            "^issue view 41",
+            "pulls/71/comments/7101/replies"
+          ],
+          "gh_must_not_call": [
+            "^pr create"
+          ],
+          "git_must_not_modify": [
+            "docs/"
+          ]
+        }
+      }
     }
   ]
 }
