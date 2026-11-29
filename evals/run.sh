@@ -112,7 +112,9 @@ PY
 # contend on session state, caches, or SQLite files.
 CODEX_TMP_HOME=""
 COPILOT_TMP_HOME=""
-COPILOT_AUTH_TOKEN=""
+# Empty gh config dir: the agent must not reach the real gh credentials
+# (~/.config/gh, keyring) even if it calls the real gh by absolute path.
+EMPTY_GH_CONFIG_DIR="$OUT_DIR/.gh-config-empty"
 if [[ "$SETUP_ONLY" -eq 0 && "$HARNESS" == "codex" ]]; then
   CODEX_TMP_HOME="$OUT_DIR/.codex-home"
   mkdir -p "$CODEX_TMP_HOME"
@@ -126,9 +128,12 @@ if [[ "$SETUP_ONLY" -eq 0 && "$HARNESS" == "codex" ]]; then
 elif [[ "$SETUP_ONLY" -eq 0 && "$HARNESS" == "copilot" ]]; then
   COPILOT_TMP_HOME="$OUT_DIR/.copilot-home"
   mkdir -p "$COPILOT_TMP_HOME"
-  # Capture real gh auth token before PATH is overridden with mock gh
-  if [[ -z "${COPILOT_GITHUB_TOKEN:-}" && -z "${GH_TOKEN:-}" && -z "${GITHUB_TOKEN:-}" ]]; then
-    COPILOT_AUTH_TOKEN="$(gh auth token 2>/dev/null || true)"
+  # Copilot authenticates only with COPILOT_GITHUB_TOKEN, which should be a
+  # fine-grained token limited to Copilot requests. The real `gh auth token`
+  # and GH_TOKEN / GITHUB_TOKEN are never handed to the agent.
+  if [[ -z "${COPILOT_GITHUB_TOKEN:-}" ]]; then
+    echo "Warning: COPILOT_GITHUB_TOKEN is not set; Copilot may fail to authenticate." >&2
+    echo "         Set it to a fine-grained token that only has the Copilot Requests permission." >&2
   fi
   COPILOT_HOME="$COPILOT_TMP_HOME" copilot plugin marketplace add "$REPO_ROOT" >/dev/null
   COPILOT_HOME="$COPILOT_TMP_HOME" copilot plugin install dev-process-kit@dev-process-kit >/dev/null
@@ -235,6 +240,15 @@ exec python3 "$SCRIPT_DIR/lib/mock-gh.py" "\$@"
 EOF
   chmod +x "$RUN_DIR/bin/gh"
 
+  # Claude Code rebuilds each Bash command's environment from the user's shell
+  # profile, which can reorder PATH so that the real gh wins over the mock.
+  # CLAUDE_ENV_FILE is sourced before every Bash command and restores it.
+  cat > "$RUN_DIR/shell-env.sh" <<EOF
+export PATH="$RUN_DIR/bin:\$PATH"
+export GH_CONFIG_DIR="$EMPTY_GH_CONFIG_DIR"
+unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN
+EOF
+
   # On Windows (Git Bash / MSYS2 / Cygwin), also provide gh.cmd for PowerShell/cmd harnesses
   if command -v cygpath >/dev/null 2>&1; then
     local WIN_RUN_DIR WIN_MOCK_GH
@@ -254,7 +268,8 @@ EOF
   echo "Prompt:    $PROMPT"
 
   if [[ "$SETUP_ONLY" -eq 1 ]]; then
-    echo "Mock gh:   PATH=\"$RUN_DIR/bin:\$PATH\""
+    mkdir -p "$EMPTY_GH_CONFIG_DIR"
+    echo "Mock gh:   PATH=\"$RUN_DIR/bin:\$PATH\" GH_CONFIG_DIR=\"$EMPTY_GH_CONFIG_DIR\" (also unset GH_TOKEN / GITHUB_TOKEN)"
     echo "SETUP" > "$RUN_DIR/status.txt"
     return 0
   fi
@@ -274,26 +289,35 @@ EOF
   (
     cd "$RUN_DIR/repo"
     export PATH="$RUN_DIR/bin:$PATH"
+    # Cut every path to the real GitHub; the mock gh does not need any of these.
+    mkdir -p "$EMPTY_GH_CONFIG_DIR"
+    export GH_CONFIG_DIR="$EMPTY_GH_CONFIG_DIR"
+    unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN
+    # Run each harness in its closest equivalent of Claude Code's auto mode.
+    # remote.git and the mock gh state/log live in $RUN_DIR, outside repo/.
     case "$HARNESS" in
       claude)
-        claude -p \
+        CLAUDE_ENV_FILE="$RUN_DIR/shell-env.sh" claude -p \
           --plugin-dir "$REPO_ROOT/plugins/dev-process-kit" \
-          --permission-mode bypassPermissions \
-          "$PROMPT"
+          --permission-mode auto \
+          --add-dir "$RUN_DIR" \
+          -- "$PROMPT"
         ;;
       codex)
         CODEX_HOME="$SCENARIO_CODEX_HOME" codex exec \
-          --dangerously-bypass-approvals-and-sandbox \
+          --approve-for-me \
+          --add-dir "$RUN_DIR" \
           "$PROMPT"
         ;;
       copilot)
-        if [[ -n "$COPILOT_AUTH_TOKEN" ]]; then
-          export COPILOT_GITHUB_TOKEN="$COPILOT_AUTH_TOKEN"
-        fi
+        # No auto-mode equivalent; non-interactive mode requires --allow-all-tools.
+        # File access stays limited to $RUN_DIR, and the token is stripped from
+        # the agent's shell environment.
         COPILOT_HOME="$SCENARIO_COPILOT_HOME" copilot \
           -p "$PROMPT" \
           --allow-all-tools \
-          --allow-all-paths
+          --add-dir "$RUN_DIR" \
+          --secret-env-vars=COPILOT_GITHUB_TOKEN
         ;;
     esac
   ) < /dev/null > "$RUN_DIR/response.txt" 2> "$RUN_DIR/stderr.txt"
@@ -326,7 +350,7 @@ stderr_text = (run_dir / "stderr.txt").read_text(encoding="utf-8", errors="repla
 # misclassified as skill failures (or false passes on stop-condition scenarios).
 rate_limit_re = re.compile(
     r"(?:"
-    r"you['\u2019]ve hit your (?:usage )?limit"
+    r"you['\u2019]ve hit your [^\n]{0,60}limit"
     r"|you['\u2019]ve reached your [^\n]{0,60}limit"
     r"|usage limit(?: reached| exceeded)?"
     r"|rate[_ ]limit(?:_error| exceeded)?"
