@@ -47,7 +47,7 @@ Each harness runs in its closest equivalent of auto mode, so that scenarios also
 
 `<run dir>` is the scenario directory. `remote.git` (the push target) and the mock `gh` state and log sit there, outside the working directory `repo/`.
 
-The agent cannot reach the real GitHub: `GH_CONFIG_DIR` points to an empty directory and `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, and `GITHUB_ENTERPRISE_TOKEN` are unset, so even the real `gh` called by absolute path has no credentials. The mock `gh` does not need them.
+The agent cannot reach the real GitHub: `GH_CONFIG_DIR` points to an empty directory and `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, and `GITHUB_ENTERPRISE_TOKEN` are unset, so even the real `gh` called by absolute path has no credentials. The mock `gh` does not need them. For Claude Code, `run.sh` also writes these settings and the mock `gh` `PATH` entry to `shell-env.sh` in the run dir and passes it as `CLAUDE_ENV_FILE`, because Claude Code's Bash tool rebuilds `PATH` from the user's shell profile and can otherwise pick the real `gh`.
 
 For Copilot, set `COPILOT_GITHUB_TOKEN` to a fine-grained personal access token that only has the **Copilot Requests** permission. `run.sh` never passes the real `gh auth token`, and `--secret-env-vars` strips the token from the agent's shell environment.
 

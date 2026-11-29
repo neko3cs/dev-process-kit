@@ -233,6 +233,15 @@ exec python3 "$SCRIPT_DIR/lib/mock-gh.py" "\$@"
 EOF
   chmod +x "$RUN_DIR/bin/gh"
 
+  # Claude Code rebuilds each Bash command's environment from the user's shell
+  # profile, which can reorder PATH so that the real gh wins over the mock.
+  # CLAUDE_ENV_FILE is sourced before every Bash command and restores it.
+  cat > "$RUN_DIR/shell-env.sh" <<EOF
+export PATH="$RUN_DIR/bin:\$PATH"
+export GH_CONFIG_DIR="$EMPTY_GH_CONFIG_DIR"
+unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN
+EOF
+
   # On Windows (Git Bash / MSYS2 / Cygwin), also provide gh.cmd for PowerShell/cmd harnesses
   if command -v cygpath >/dev/null 2>&1; then
     WIN_RUN_DIR="$(cygpath -w "$RUN_DIR")"
@@ -268,7 +277,7 @@ EOF
     # remote.git and the mock gh state/log live in $RUN_DIR, outside repo/.
     case "$HARNESS" in
       claude)
-        claude -p \
+        CLAUDE_ENV_FILE="$RUN_DIR/shell-env.sh" claude -p \
           --plugin-dir "$REPO_ROOT/plugins/dev-process-kit" \
           --permission-mode auto \
           "$PROMPT"
