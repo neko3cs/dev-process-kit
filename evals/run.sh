@@ -350,7 +350,7 @@ stderr_text = (run_dir / "stderr.txt").read_text(encoding="utf-8", errors="repla
 # misclassified as skill failures (or false passes on stop-condition scenarios).
 rate_limit_re = re.compile(
     r"(?:"
-    r"you['\u2019]ve hit your (?:usage )?limit"
+    r"you['\u2019]ve hit your [^\n]{0,60}limit"
     r"|you['\u2019]ve reached your [^\n]{0,60}limit"
     r"|usage limit(?: reached| exceeded)?"
     r"|rate[_ ]limit(?:_error| exceeded)?"
