@@ -28,6 +28,17 @@ evals/run.sh --harness claude --skill implement
 evals/run.sh --harness claude --all
 ```
 
+Run multiple scenarios in parallel with `--jobs <N>` (default `1`, sequential):
+
+```sh
+evals/run.sh --harness claude --all --jobs 4
+evals/run.sh --setup-only --all --jobs 4
+```
+
+When `--jobs` is greater than `1`, each scenario writes its output to `<scenario-id>/eval.log` and `run.sh` replays the logs in scenario order after all jobs finish so outputs never interleave. For Codex and Copilot, `run.sh` copies the prepared temporary home into each scenario's directory so parallel runs do not contend on shared state.
+
+At the end of a run, `run.sh` prints a summary of `PASS`, `FAIL`, and `RATE_LIMITED` counts along with lists of failed and rate-limited scenarios, and exits `1` if any scenario failed or hit a usage/rate limit. Scenarios that stopped due to a usage/rate limit are separated from `FAIL` so they can be re-run individually after the limit resets.
+
 Other supported harnesses:
 
 ```sh
