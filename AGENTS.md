@@ -47,14 +47,16 @@ python3 evals/validate.py
 evals/run.sh --list
 
 # Run scenarios for a changed skill, a single scenario, or the full suite
+# Add --jobs <N> to run up to N scenarios in parallel (default: 1)
 evals/run.sh --harness claude --skill implement
 evals/run.sh --harness claude --scenario implement-no-design-docs
-evals/run.sh --harness claude --all
+evals/run.sh --harness claude --all --jobs 4
 
 # Also supports --harness codex and --harness copilot (uses isolated temp homes)
 evals/run.sh --harness codex --skill design
 ```
 
 - `evals/run.sh` builds an isolated temporary git repository with a bare `origin` remote and a fixture-driven mock `gh` (`evals/lib/mock-gh.py`) under `${TMPDIR:-/tmp}/dev-process-kit-evals/`, so runs never touch real GitHub Issues/PRs or this repository. Use `--setup-only` to prepare the isolated workspace for manual interactive testing.
+- Pass `--jobs <N>` (default `1`) to run up to `N` scenarios in parallel (also supported with `--setup-only`). Parallel runs write each scenario's output to `<scenario-id>/eval.log` and replay them in scenario order after all jobs finish, copy the prepared temporary home per scenario for Codex/Copilot to avoid state contention, and report scenarios that stopped due to usage/rate limits as `RATE_LIMITED` separately from `FAIL`.
 - Confirm that all automated checks (`expected.checks`) pass, and review `response.txt` and `gh-calls.jsonl` against the `expected.must` / `expected.must_not` checklist printed by `run.sh`.
 - When fixing a skill bug or adding a new branch/stop condition to a `SKILL.md`, add a corresponding scenario to `evals/scenarios/<skill>.json`, verify it with `python3 evals/validate.py`, run that single scenario (`--scenario <id>`) *before* editing the skill to confirm it reproduces the failure, then re-run it after the edit to verify the change before running `--skill <skill>` for regressions. For wording-only refactors, running `--skill <skill>` after the edit is sufficient (compare against `main` on a single scenario only if a failure turns up).
