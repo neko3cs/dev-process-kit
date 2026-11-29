@@ -47,15 +47,17 @@ python3 evals/validate.py
 evals/run.sh --list
 
 # Run scenarios for a changed skill, a single scenario, or the full suite
+# Add --jobs <N> to run up to N scenarios in parallel (default: 1)
 evals/run.sh --harness claude --skill implement
 evals/run.sh --harness claude --scenario implement-no-design-docs
-evals/run.sh --harness claude --all
+evals/run.sh --harness claude --all --jobs 4
 
 # Also supports --harness codex and --harness copilot (uses isolated temp homes)
 evals/run.sh --harness codex --skill design
 ```
 
 - `evals/run.sh` builds an isolated temporary git repository with a bare `origin` remote and a fixture-driven mock `gh` (`evals/lib/mock-gh.py`) under `${TMPDIR:-/tmp}/dev-process-kit-evals/`, so runs never touch real GitHub Issues/PRs or this repository. Use `--setup-only` to prepare the isolated workspace for manual interactive testing.
+- Pass `--jobs <N>` (default `1`) to run up to `N` scenarios in parallel (also supported with `--setup-only`). Parallel runs write each scenario's output to `<scenario-id>/eval.log` and replay them in scenario order after all jobs finish, copy the prepared temporary home per scenario for Codex/Copilot to avoid state contention, and report scenarios that stopped due to usage/rate limits as `RATE_LIMITED` separately from `FAIL`.
 - Harnesses run in their closest equivalent of auto mode, not with permissions bypassed: Claude Code `--permission-mode auto --add-dir <run dir> -- <prompt>`, Codex `--approve-for-me --add-dir <run dir>`, Copilot `--allow-all-tools --add-dir <run dir>` (it has no auto mode and non-interactive mode requires `--allow-all-tools`; never add `--allow-all-paths`). Skills are mostly used in auto mode, where a classifier may block commit, push, PR creation, or comment edits; a bypassed run cannot show whether the skill then reports the block instead of silently moving on (Issue #77). `<run dir>` is added because `remote.git` and the mock `gh` state/log sit outside `repo/`; without it, a Claude Code agent that inherits the user's sandbox settings has the mock `gh` log write and `git push` denied and reruns them outside the sandbox, a detour real use does not take. Claude Code's `--add-dir` is variadic, so `--` must separate it from the prompt.
 - The agent must not reach the real GitHub: `run.sh` points `GH_CONFIG_DIR` at an empty directory and unsets `GH_TOKEN` / `GITHUB_TOKEN`, because prepending the mock `gh` to `PATH` alone still lets the real `gh` be called by absolute path. Prepending is not even enough for Claude Code: its Bash tool rebuilds the environment from the user's shell profile, which put `/opt/homebrew/bin/gh` ahead of the mock (verified on 2.1.332), so `run.sh` also passes `CLAUDE_ENV_FILE` (sourced before every Bash command) to restore `PATH` and the gh isolation. Do not remove it. For Copilot, pass `COPILOT_GITHUB_TOKEN` as a fine-grained token with only the Copilot Requests permission; never feed it `gh auth token`.
 - Auto-mode decisions vary between runs. Re-run a failing scenario several times, then classify it as either a skill problem (file a separate Issue) or a wrong expectation in the scenario (fix the scenario).

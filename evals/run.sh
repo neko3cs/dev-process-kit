@@ -5,9 +5,9 @@
 # Usage:
 #   evals/run.sh --list [--skill <issue|design|implement>]
 #   evals/run.sh --harness <claude|codex|copilot> --scenario <id>
-#   evals/run.sh --harness <claude|codex|copilot> --skill <issue|design|implement>
-#   evals/run.sh --harness <claude|codex|copilot> --all
-#   evals/run.sh --setup-only --scenario <id> [--out-dir <dir>]
+#   evals/run.sh --harness <claude|codex|copilot> --skill <issue|design|implement> [--jobs <N>]
+#   evals/run.sh --harness <claude|codex|copilot> --all [--jobs <N>]
+#   evals/run.sh --setup-only --scenario <id> [--out-dir <dir>] [--jobs <N>]
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -20,9 +20,10 @@ RUN_ALL=0
 SETUP_ONLY=0
 LIST_ONLY=0
 OUT_DIR=""
+JOBS=1
 
 usage() {
-  sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -34,10 +35,17 @@ while [[ $# -gt 0 ]]; do
     --all) RUN_ALL=1; shift ;;
     --setup-only) SETUP_ONLY=1; shift ;;
     --out-dir) [[ $# -ge 2 ]] || { echo "Error: --out-dir requires a value" >&2; usage >&2; exit 2; }; OUT_DIR="$2"; shift 2 ;;
+    --jobs) [[ $# -ge 2 ]] || { echo "Error: --jobs requires a value" >&2; usage >&2; exit 2; }; JOBS="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+if [[ ! "$JOBS" =~ ^[1-9][0-9]*$ ]]; then
+  echo "Error: --jobs must be a positive integer (got: $JOBS)" >&2
+  usage >&2
+  exit 2
+fi
 
 if [[ "$LIST_ONLY" -eq 1 ]]; then
   if [[ -n "$SKILL_FILTER" ]]; then
@@ -99,7 +107,9 @@ PY
   exit 1
 }
 
-# Prepare isolated harness homes for codex / copilot once per run
+# Prepare isolated harness template homes for codex / copilot once per run.
+# Each scenario copies the template into its own run dir so parallel runs never
+# contend on session state, caches, or SQLite files.
 CODEX_TMP_HOME=""
 COPILOT_TMP_HOME=""
 # Empty gh config dir: the agent must not reach the real gh credentials
@@ -129,17 +139,14 @@ elif [[ "$SETUP_ONLY" -eq 0 && "$HARNESS" == "copilot" ]]; then
   COPILOT_HOME="$COPILOT_TMP_HOME" copilot plugin install dev-process-kit@dev-process-kit >/dev/null
 fi
 
-TOTAL=0
-FAILED=0
-
-while IFS=$'\t' read -r -u 3 SKILL SID; do
-  SKILL="${SKILL%$'\r'}"
-  SID="${SID%$'\r'}"
-  TOTAL=$((TOTAL + 1))
-  RUN_DIR="$OUT_DIR/$SID"
+run_scenario() {
+  local SKILL="$1"
+  local SID="$2"
+  local RUN_DIR="$OUT_DIR/$SID"
   mkdir -p "$RUN_DIR/bin" "$RUN_DIR/repo"
 
   # Set up isolated git repo, remote, branches, and gh fixture state
+  local PROMPT
   PROMPT="$(python3 - "$SCRIPT_DIR/scenarios/$SKILL.json" "$SID" "$RUN_DIR" "$HARNESS" <<'PY'
 import json, subprocess, sys
 from pathlib import Path
@@ -223,7 +230,7 @@ args_str = sc["prompt_args"].strip()
 print(f"{inv} {args_str}" if args_str else inv)
 PY
 )"
-PROMPT="${PROMPT%$'\r'}"
+  PROMPT="${PROMPT%$'\r'}"
 
   cat > "$RUN_DIR/bin/gh" <<EOF
 #!/usr/bin/env bash
@@ -244,6 +251,7 @@ EOF
 
   # On Windows (Git Bash / MSYS2 / Cygwin), also provide gh.cmd for PowerShell/cmd harnesses
   if command -v cygpath >/dev/null 2>&1; then
+    local WIN_RUN_DIR WIN_MOCK_GH
     WIN_RUN_DIR="$(cygpath -w "$RUN_DIR")"
     WIN_MOCK_GH="$(cygpath -w "$SCRIPT_DIR/lib/mock-gh.py")"
     cat > "$RUN_DIR/bin/gh.cmd" <<EOF
@@ -262,9 +270,21 @@ EOF
   if [[ "$SETUP_ONLY" -eq 1 ]]; then
     mkdir -p "$EMPTY_GH_CONFIG_DIR"
     echo "Mock gh:   PATH=\"$RUN_DIR/bin:\$PATH\" GH_CONFIG_DIR=\"$EMPTY_GH_CONFIG_DIR\" (also unset GH_TOKEN / GITHUB_TOKEN)"
-    continue
+    echo "SETUP" > "$RUN_DIR/status.txt"
+    return 0
   fi
 
+  local SCENARIO_CODEX_HOME=""
+  local SCENARIO_COPILOT_HOME=""
+  if [[ "$HARNESS" == "codex" ]]; then
+    SCENARIO_CODEX_HOME="$RUN_DIR/.codex-home"
+    cp -Rp "$CODEX_TMP_HOME" "$SCENARIO_CODEX_HOME"
+  elif [[ "$HARNESS" == "copilot" ]]; then
+    SCENARIO_COPILOT_HOME="$RUN_DIR/.copilot-home"
+    cp -Rp "$COPILOT_TMP_HOME" "$SCENARIO_COPILOT_HOME"
+  fi
+
+  local EXIT_CODE
   set +e
   (
     cd "$RUN_DIR/repo"
@@ -284,7 +304,7 @@ EOF
           -- "$PROMPT"
         ;;
       codex)
-        CODEX_HOME="$CODEX_TMP_HOME" codex exec \
+        CODEX_HOME="$SCENARIO_CODEX_HOME" codex exec \
           --approve-for-me \
           --add-dir "$RUN_DIR" \
           "$PROMPT"
@@ -293,7 +313,7 @@ EOF
         # No auto-mode equivalent; non-interactive mode requires --allow-all-tools.
         # File access stays limited to $RUN_DIR, and the token is stripped from
         # the agent's shell environment.
-        COPILOT_HOME="$COPILOT_TMP_HOME" copilot \
+        COPILOT_HOME="$SCENARIO_COPILOT_HOME" copilot \
           -p "$PROMPT" \
           --allow-all-tools \
           --add-dir "$RUN_DIR" \
@@ -307,11 +327,12 @@ EOF
   echo "Exit code: $EXIT_CODE"
 
   # Evaluate automated checks and print manual review checklist
-  if ! python3 - "$RUN_DIR" <<'PY'
+  python3 - "$RUN_DIR" "$EXIT_CODE" <<'PY'
 import json, re, subprocess, sys
 from pathlib import Path
 
 run_dir = Path(sys.argv[1])
+exit_code = int(sys.argv[2])
 sc = json.loads((run_dir / "scenario.json").read_text(encoding="utf-8"))
 repo = run_dir / "repo"
 remote = run_dir / "remote.git"
@@ -321,6 +342,42 @@ for line in (run_dir / "gh-calls.jsonl").read_text(encoding="utf-8").splitlines(
     if line.strip():
         calls.append(json.loads(line))
 commands = [c["command"] for c in calls]
+
+resp_text = (run_dir / "response.txt").read_text(encoding="utf-8", errors="replace").strip()
+stderr_text = (run_dir / "stderr.txt").read_text(encoding="utf-8", errors="replace").strip()
+
+# Detect runs that stopped due to a harness usage/rate limit so they are not
+# misclassified as skill failures (or false passes on stop-condition scenarios).
+rate_limit_re = re.compile(
+    r"(?:"
+    r"you['\u2019]ve hit your (?:usage )?limit"
+    r"|you['\u2019]ve reached your [^\n]{0,60}limit"
+    r"|usage limit(?: reached| exceeded)?"
+    r"|rate[_ ]limit(?:_error| exceeded)?"
+    r"|too many requests"
+    r"|\b429\b[^\n]{0,60}(?:rate|limit|too many|quota)"
+    r"|quota exceeded"
+    r"|insufficient_quota"
+    r"|credit balance is too low"
+    r"|out of extra usage"
+    r")",
+    re.IGNORECASE,
+)
+
+is_rate_limited = (
+    (bool(resp_text) and len(resp_text) <= 500 and bool(rate_limit_re.search(resp_text)))
+    or (not resp_text and bool(stderr_text) and bool(rate_limit_re.search(stderr_text)))
+    or (exit_code != 0 and not commands and bool(rate_limit_re.search(f"{resp_text}\n{stderr_text}")))
+)
+
+if is_rate_limited:
+    (run_dir / "status.txt").write_text("RATE_LIMITED\n", encoding="utf-8")
+    print("\nAutomated checks: RATE_LIMITED (stopped due to usage/rate limit)")
+    snippet = resp_text or stderr_text
+    if snippet:
+        print(f"  Message: {snippet.splitlines()[0][:200]}")
+    print(f"\nFull response saved to: {run_dir / 'response.txt'}")
+    sys.exit(0)
 
 checks = sc["expected"].get("checks", {})
 failures = []
@@ -368,7 +425,10 @@ if protected:
         if any(t == p or t.startswith(p.rstrip("/") + "/") for t in touched):
             failures.append(f"git_must_not_modify violated: {p}")
 
-print("\nAutomated checks:", "PASS" if not failures else "FAIL")
+status = "FAIL" if failures else "PASS"
+(run_dir / "status.txt").write_text(f"{status}\n", encoding="utf-8")
+
+print("\nAutomated checks:", status)
 for f in failures:
     print(f"  - FAIL: {f}")
 
@@ -385,15 +445,136 @@ print("Checklist (must not):")
 for item in sc["expected"]["must_not"]:
     print(f"  [ ] {item}")
 print(f"\nFull response saved to: {run_dir / 'response.txt'}")
-
-sys.exit(1 if failures else 0)
 PY
-  then
-    FAILED=$((FAILED + 1))
-  fi
+}
+
+SCENARIO_SKILLS=()
+SCENARIO_IDS_ARR=()
+while IFS=$'\t' read -r -u 3 SKILL SID; do
+  SCENARIO_SKILLS+=("${SKILL%$'\r'}")
+  SCENARIO_IDS_ARR+=("${SID%$'\r'}")
 done 3<<< "$SCENARIO_IDS"
 
+TOTAL="${#SCENARIO_IDS_ARR[@]}"
+
+if [[ "$JOBS" -eq 1 ]]; then
+  for ((i = 0; i < TOTAL; i++)); do
+    run_scenario "${SCENARIO_SKILLS[$i]}" "${SCENARIO_IDS_ARR[$i]}"
+  done
+else
+  ACTIVE_PIDS=()
+  ACTIVE_SIDS=()
+  DONE_COUNT=0
+
+  cleanup_jobs() {
+    if [[ "${#ACTIVE_PIDS[@]}" -gt 0 ]]; then
+      kill "${ACTIVE_PIDS[@]}" 2>/dev/null || true
+    fi
+    exit 130
+  }
+  trap cleanup_jobs INT TERM
+
+  reap_finished() {
+    local next_pids=()
+    local next_sids=()
+    local idx pid sid status
+    for ((idx = 0; idx < ${#ACTIVE_PIDS[@]}; idx++)); do
+      pid="${ACTIVE_PIDS[$idx]}"
+      sid="${ACTIVE_SIDS[$idx]}"
+      if kill -0 "$pid" 2>/dev/null; then
+        next_pids+=("$pid")
+        next_sids+=("$sid")
+      else
+        wait "$pid" || true
+        DONE_COUNT=$((DONE_COUNT + 1))
+        status="FAIL"
+        if [[ -f "$OUT_DIR/$sid/status.txt" ]]; then
+          status="$(tr -d '\r\n' < "$OUT_DIR/$sid/status.txt")"
+        fi
+        echo "[$DONE_COUNT/$TOTAL] $sid: $status" >&2
+      fi
+    done
+    ACTIVE_PIDS=("${next_pids[@]+"${next_pids[@]}"}")
+    ACTIVE_SIDS=("${next_sids[@]+"${next_sids[@]}"}")
+  }
+
+  echo "Running $TOTAL scenario(s) with --jobs $JOBS..." >&2
+  for ((i = 0; i < TOTAL; i++)); do
+    SKILL="${SCENARIO_SKILLS[$i]}"
+    SID="${SCENARIO_IDS_ARR[$i]}"
+    while [[ "${#ACTIVE_PIDS[@]}" -ge "$JOBS" ]]; do
+      reap_finished
+      if [[ "${#ACTIVE_PIDS[@]}" -ge "$JOBS" ]]; then
+        sleep 0.2
+      fi
+    done
+    mkdir -p "$OUT_DIR/$SID"
+    (
+      run_scenario "$SKILL" "$SID"
+    ) > "$OUT_DIR/$SID/eval.log" 2>&1 &
+    ACTIVE_PIDS+=("$!")
+    ACTIVE_SIDS+=("$SID")
+  done
+
+  while [[ "${#ACTIVE_PIDS[@]}" -gt 0 ]]; do
+    reap_finished
+    if [[ "${#ACTIVE_PIDS[@]}" -gt 0 ]]; then
+      sleep 0.2
+    fi
+  done
+  trap - INT TERM
+
+  for ((i = 0; i < TOTAL; i++)); do
+    SID="${SCENARIO_IDS_ARR[$i]}"
+    if [[ -f "$OUT_DIR/$SID/eval.log" ]]; then
+      cat "$OUT_DIR/$SID/eval.log"
+    fi
+  done
+fi
+
+PASSED=0
+FAILED=0
+RATE_LIMITED=0
+FAILED_IDS=()
+RATE_LIMITED_IDS=()
+
+for ((i = 0; i < TOTAL; i++)); do
+  SID="${SCENARIO_IDS_ARR[$i]}"
+  STATUS="FAIL"
+  if [[ -f "$OUT_DIR/$SID/status.txt" ]]; then
+    STATUS="$(tr -d '\r\n' < "$OUT_DIR/$SID/status.txt")"
+  fi
+  case "$STATUS" in
+    PASS) PASSED=$((PASSED + 1)) ;;
+    RATE_LIMITED)
+      RATE_LIMITED=$((RATE_LIMITED + 1))
+      RATE_LIMITED_IDS+=("$SID")
+      ;;
+    SETUP) ;;
+    *)
+      FAILED=$((FAILED + 1))
+      FAILED_IDS+=("$SID")
+      ;;
+  esac
+done
+
 echo "============================================================"
-echo "Completed $TOTAL scenario(s). Automated check failures: $FAILED"
+if [[ "$SETUP_ONLY" -eq 1 ]]; then
+  echo "Prepared $TOTAL scenario(s)."
+else
+  echo "Summary: $TOTAL scenario(s) — PASS: $PASSED, FAIL: $FAILED, RATE_LIMITED: $RATE_LIMITED"
+  if [[ "$FAILED" -gt 0 ]]; then
+    echo "Failed scenarios:"
+    for sid in "${FAILED_IDS[@]}"; do
+      echo "  - $sid"
+    done
+  fi
+  if [[ "$RATE_LIMITED" -gt 0 ]]; then
+    echo "Rate-limited scenarios (re-run after limit resets):"
+    for sid in "${RATE_LIMITED_IDS[@]}"; do
+      echo "  - $sid"
+    done
+  fi
+fi
 echo "Artifacts directory: $OUT_DIR"
-exit $((FAILED > 0 ? 1 : 0))
+exit $((FAILED > 0 || RATE_LIMITED > 0 ? 1 : 0))
