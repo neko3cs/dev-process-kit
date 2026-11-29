@@ -41,11 +41,11 @@ Each harness runs in its closest equivalent of auto mode, so that scenarios also
 
 | Harness | Launch options |
 | :--- | :--- |
-| Claude Code | `--permission-mode auto` |
+| Claude Code | `--permission-mode auto --add-dir <run dir> -- <prompt>` |
 | Codex | `--approve-for-me --add-dir <run dir>` (workspace-write sandbox with automatic review) |
 | GitHub Copilot CLI | `--allow-all-tools --add-dir <run dir> --secret-env-vars=COPILOT_GITHUB_TOKEN` (no auto-mode equivalent; `--allow-all-tools` is required in non-interactive mode) |
 
-`<run dir>` is the scenario directory. `remote.git` (the push target) and the mock `gh` state and log sit there, outside the working directory `repo/`.
+`<run dir>` is the scenario directory. `remote.git` (the push target) and the mock `gh` state and log sit there, outside the working directory `repo/`. Without it, a sandboxed agent cannot write the mock `gh` log or push, and reruns those commands outside the sandbox.
 
 The agent cannot reach the real GitHub: `GH_CONFIG_DIR` points to an empty directory and `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, and `GITHUB_ENTERPRISE_TOKEN` are unset, so even the real `gh` called by absolute path has no credentials. The mock `gh` does not need them. For Claude Code, `run.sh` also writes these settings and the mock `gh` `PATH` entry to `shell-env.sh` in the run dir and passes it as `CLAUDE_ENV_FILE`, because Claude Code's Bash tool rebuilds `PATH` from the user's shell profile and can otherwise pick the real `gh`.
 
