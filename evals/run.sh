@@ -280,7 +280,8 @@ EOF
         CLAUDE_ENV_FILE="$RUN_DIR/shell-env.sh" claude -p \
           --plugin-dir "$REPO_ROOT/plugins/dev-process-kit" \
           --permission-mode auto \
-          "$PROMPT"
+          --add-dir "$RUN_DIR" \
+          -- "$PROMPT"
         ;;
       codex)
         CODEX_HOME="$CODEX_TMP_HOME" codex exec \
