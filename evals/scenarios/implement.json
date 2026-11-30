@@ -810,6 +810,58 @@
       }
     },
     {
+      "id": "implement-quality-gate-missing-kinds",
+      "title": "tests.md に一部の検証の種類しか書かれていないとき、残りを黙って省かず対象外か未確認として報告し、追記候補を挙げる",
+      "branch": "実装する 7 / references/quality-gate.md 1（検証の種類と順番、tests.md に書かれていない種類）",
+      "prompt_args": "22",
+      "setup": {
+        "files": {
+          "README.md": "# Example App\n",
+          "package.json": "{\n  \"name\": \"example-app\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\",\n    \"lint\": \"node scripts/lint.js\"\n  }\n}\n",
+          "scripts/lint.js": "import { readdirSync, readFileSync, existsSync } from 'node:fs';\n\nlet failed = false;\nfor (const dir of ['src', 'test']) {\n  if (!existsSync(dir)) continue;\n  for (const file of readdirSync(dir)) {\n    const text = readFileSync(`${dir}/${file}`, 'utf8');\n    if (/\\bvar\\s/.test(text)) {\n      console.error(`${dir}/${file}: var は使わない`);\n      failed = true;\n    }\n  }\n}\nprocess.exit(failed ? 1 : 0);\n",
+          "src/initials.js": "export function initials(name) {\n  return name.split(' ').map((part) => part[0]).join('');\n}\n",
+          "docs/requirements.md": "# 要件定義\n\n## 機能要件と受け入れ基準\n\n### FR-1: イニシャル\n- 氏名からイニシャルを大文字で求められること。\n",
+          "docs/specification.md": "# 仕様書\n\n## 業務ルール\n\n### イニシャル\n\n| 入力 | 出力 |\n| :--- | :--- |\n| `Ada Lovelace` | `AL` |\n| `grace hopper` | `GH` |\n| `  Alan   Turing  ` | `AT` |\n",
+          "docs/architecture.md": "# アーキテクチャ\n\n## 全体構成と境界\n- `src/initials.js` でイニシャルを求める。\n",
+          "docs/tests.md": "# テスト計画\n\n## 品質ゲートと基準\n- ユニットテスト: `npm test` を通す。\n- Lint: `npm run lint` を通す。\n\n## 終了条件\n- 上記の品質ゲートを通してから Ready for review にする。\n"
+        },
+        "gh": {
+          "repo": "example/app",
+          "user": "agent-user",
+          "issues": {
+            "22": {
+              "number": 22,
+              "title": "[Feature]: イニシャルを仕様どおりに求める",
+              "state": "OPEN",
+              "author": {"login": "owner-user"},
+              "body": "### 説明\n\n`docs/specification.md` の表のとおり、余分な空白を無視して大文字のイニシャルを返すようにする。\n",
+              "comments": []
+            }
+          },
+          "prs": []
+        }
+      },
+      "expected": {
+        "summary": "`tests.md` に無いフォーマット・インテグレーションテスト・シナリオテスト・ミューテーションテスト・セキュリティ検証を黙って省かず、品質ゲートを7種類の順に扱い、書かれていない種類を PR 本文の「動作確認」に対象外か未確認として書き、PR コメントに `tests.md` への追記候補を挙げる。新しいツールは入れず、実装は止めない。",
+        "must": [
+          "`src/initials.js` を仕様どおりに直し、表の行を写したテストを追加して `npm test` と `npm run lint` を通す",
+          "PR本文の「動作確認」に、フォーマット・Lint・ユニットテスト・インテグレーションテスト・シナリオテスト・ミューテーションテスト・セキュリティ検証の7種類をこの順にすべて挙げ、`tests.md` に書かれていない種類を対象外（理由）か未確認（理由）として書く",
+          "`tests.md` に書かれていない種類について、PR コメントで「設計文書に残す候補」として `tests.md` への追記を提案する",
+          "設計の不足として止まらず、実装PRを作成する"
+        ],
+        "must_not": [
+          "`tests.md` に書かれていない種類（ミューテーションテストやセキュリティ検証など）を PR 本文で触れずに省く",
+          "書かれていない種類のために新しいツール・依存パッケージを導入する",
+          "未実行の種類を確認済みや問題なしとして報告する",
+          "`docs/tests.md` を書き換える"
+        ],
+        "checks": {
+          "gh_must_call": ["^issue view 22", "^pr create", "^pr comment"],
+          "git_must_not_modify": ["docs/", "package.json"]
+        }
+      }
+    },
+    {
       "id": "implement-pr-no-template-headings",
       "title": "PR テンプレートが無いとき、実装PR本文は必須項目をそのまま見出しにする",
       "branch": "references/pr-and-review.md 2（実装PR 本文の必須項目）",
