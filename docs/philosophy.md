@@ -117,7 +117,7 @@ A quality gate considers the following seven kinds of verification, in this orde
 6. Mutation testing
 7. Security verification (static analysis, dependency vulnerability audits, sanitizers)
 
-- **Design decides whether each kind is adopted**: whenever `tests.md` is created or its quality gates change, each of the seven kinds is either adopted, with its tool, criteria, and where the source of truth lives, or ruled out with a reason. Without a list of kinds, mutation testing and security verification drop out without anyone deciding to drop them.
+- **Design decides whether each kind is adopted**: whenever `tests.md` is created or its quality gates change, each of the seven kinds is either adopted, with its tool, criteria, and where the source of truth lives, or ruled out with a reason. Without a list of kinds, mutation testing and security verification drop out without anyone deciding to drop them. Unlike requirements and specifications, users are rarely asked how things should be tested, so the AI researches the repository, proposes the tools and settings, and asks the user to confirm them in the design PR.
 - **Implementation never skips a kind silently**: the gates run in this order, and a failure is fixed before moving to the next one. A kind missing from `tests.md` does not stop the implementation, and no new tool is introduced for it. The kind is reported in the PR's verification section as out of scope or unverified, and adding it to `tests.md` is suggested in a PR comment.
 - **One kind does not stand in for another**: mutation testing checks whether the tests can catch defects, and security verification checks for vulnerabilities. Passing tests, coverage, or a clean lint run do not replace them.
 
