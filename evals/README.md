@@ -9,7 +9,7 @@ This directory contains regression evaluation scenarios for `dev-process-kit:iss
 - `scenarios/implement.json` — Scenarios for `dev-process-kit:implement`
 - `lib/mock-gh.py` — Fixture-driven mock for `gh` that responds from `gh-state.json` and logs every invocation to `gh-calls.jsonl`
 - `validate.py` — Validates scenario JSON files and lists all scenarios
-- `run.sh` — Builds an isolated temporary git repository + bare `origin` remote + mock `gh` for each scenario, runs the selected harness (`claude`, `codex`, or `copilot`), runs automated assertions, and prints the manual review checklist
+- `run.sh` — Builds an isolated temporary git repository + bare `origin` remote + mock `gh` for each scenario, runs the selected harness (`claude`, `codex`, `copilot`, or `agy`), runs automated assertions, and prints the manual review checklist
 
 ## Usage
 
@@ -20,10 +20,11 @@ python3 evals/validate.py
 evals/run.sh --list
 ```
 
-Run a single scenario, one skill's scenarios, or all scenarios:
+Run a single scenario, multiple scenarios, one skill's scenarios, or all scenarios:
 
 ```sh
 evals/run.sh --harness claude --scenario implement-no-design-docs
+evals/run.sh --harness claude --scenario design-from-existing-code-confirmation --scenario design-multi-req-issue-stop --jobs 2
 evals/run.sh --harness claude --skill implement
 evals/run.sh --harness claude --all
 ```
@@ -44,17 +45,21 @@ Other supported harnesses:
 ```sh
 evals/run.sh --harness codex --scenario design-multi-req-issue-stop
 evals/run.sh --harness copilot --scenario issue-multiple-requirements
+evals/run.sh --harness agy --scenario design-from-existing-code-confirmation
 ```
+
+By default, `run.sh` selects a lightweight model per harness so evaluations do not consume expensive flagship models (`claude`: `haiku`, `codex`: `gpt-6-luna`, `copilot`: `claude-haiku-5.5`, `agy`: `gemini-4-hydrogen-medium`). Override with `--model <name>`, or pass `--model default` to use the harness's own default model.
 
 ### How Harnesses Are Launched
 
 Each harness runs in its closest equivalent of auto mode, so that scenarios also show how a skill behaves when a classifier or reviewer blocks an operation (commit, push, PR creation, `gh api -X PATCH`, `git push --force-with-lease`):
 
-| Harness | Launch options |
-| :--- | :--- |
-| Claude Code | `--permission-mode auto --add-dir <run dir> -- <prompt>` |
-| Codex | `--approve-for-me --add-dir <run dir>` (workspace-write sandbox with automatic review) |
-| GitHub Copilot CLI | `--allow-all-tools --add-dir <run dir> --secret-env-vars=COPILOT_GITHUB_TOKEN` (no auto-mode equivalent; `--allow-all-tools` is required in non-interactive mode) |
+| Harness | Default model | Launch options |
+| :--- | :--- | :--- |
+| Claude Code | `haiku` | `--permission-mode auto --add-dir <run dir> --model <model> -- <prompt>` |
+| Codex | `gpt-6-luna` | `--approve-for-me --add-dir <run dir> -m <model>` (workspace-write sandbox with automatic review; passes `-c windows.sandbox="unelevated"` on Windows so an isolated `CODEX_HOME` does not fall back to `read-only`) |
+| GitHub Copilot CLI | `claude-haiku-5.5` | `--allow-all-tools --add-dir <run dir> --model <model> --secret-env-vars=COPILOT_GITHUB_TOKEN` (no auto-mode equivalent; `--allow-all-tools` is required in non-interactive mode) |
+| Antigravity (`agy`) | `gemini-4-hydrogen-medium` | `--dangerously-skip-permissions --add-dir <run dir> --model <model>` (loads the local plugin via repo-local `.agents/plugins.json`, excluded in `.git/info/exclude`; `--mode auto` is not available on all accounts and headless mode auto-denies unapproved commands) |
 
 `<run dir>` is the scenario directory. `remote.git` (the push target) and the mock `gh` state and log sit there, outside the working directory `repo/`. Without it, a sandboxed agent cannot write the mock `gh` log or push, and reruns those commands outside the sandbox.
 

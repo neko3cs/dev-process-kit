@@ -4,9 +4,9 @@
 #
 # Usage:
 #   evals/run.sh --list [--skill <issue|design|implement>]
-#   evals/run.sh --harness <claude|codex|copilot> --scenario <id>
-#   evals/run.sh --harness <claude|codex|copilot> --skill <issue|design|implement> [--jobs <N>]
-#   evals/run.sh --harness <claude|codex|copilot> --all [--jobs <N>]
+#   evals/run.sh --harness <claude|codex|copilot|agy> --scenario <id> [--scenario <id> ...] [--model <model>] [--jobs <N>]
+#   evals/run.sh --harness <claude|codex|copilot|agy> --skill <issue|design|implement> [--model <model>] [--jobs <N>]
+#   evals/run.sh --harness <claude|codex|copilot|agy> --all [--model <model>] [--jobs <N>]
 #   evals/run.sh --setup-only --scenario <id> [--out-dir <dir>] [--jobs <N>]
 set -euo pipefail
 
@@ -14,7 +14,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 HARNESS=""
-SCENARIO_ID=""
+MODEL=""
+SCENARIO_FILTERS=()
 SKILL_FILTER=""
 RUN_ALL=0
 SETUP_ONLY=0
@@ -30,7 +31,8 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --list) LIST_ONLY=1; shift ;;
     --harness) [[ $# -ge 2 ]] || { echo "Error: --harness requires a value" >&2; usage >&2; exit 2; }; HARNESS="$2"; shift 2 ;;
-    --scenario) [[ $# -ge 2 ]] || { echo "Error: --scenario requires a value" >&2; usage >&2; exit 2; }; SCENARIO_ID="$2"; shift 2 ;;
+    --model) [[ $# -ge 2 ]] || { echo "Error: --model requires a value" >&2; usage >&2; exit 2; }; MODEL="$2"; shift 2 ;;
+    --scenario) [[ $# -ge 2 ]] || { echo "Error: --scenario requires a value" >&2; usage >&2; exit 2; }; SCENARIO_FILTERS+=("$2"); shift 2 ;;
     --skill) [[ $# -ge 2 ]] || { echo "Error: --skill requires a value" >&2; usage >&2; exit 2; }; SKILL_FILTER="$2"; shift 2 ;;
     --all) RUN_ALL=1; shift ;;
     --setup-only) SETUP_ONLY=1; shift ;;
@@ -58,18 +60,27 @@ fi
 
 python3 "$SCRIPT_DIR/validate.py" >/dev/null
 
+EFFECTIVE_MODEL=""
 if [[ "$SETUP_ONLY" -eq 0 ]]; then
   case "$HARNESS" in
-    claude|codex|copilot) ;;
+    claude)  DEFAULT_MODEL="haiku" ;;
+    codex)   DEFAULT_MODEL="gpt-6-luna" ;;
+    copilot) DEFAULT_MODEL="claude-haiku-5.5" ;;
+    agy)     DEFAULT_MODEL="gemini-4-hydrogen-medium" ;;
     *)
-      echo "Error: specify --harness <claude|codex|copilot> or --setup-only" >&2
+      echo "Error: specify --harness <claude|codex|copilot|agy> or --setup-only" >&2
       usage >&2
       exit 2
       ;;
   esac
+  if [[ -z "$MODEL" ]]; then
+    EFFECTIVE_MODEL="$DEFAULT_MODEL"
+  elif [[ "$MODEL" != "default" ]]; then
+    EFFECTIVE_MODEL="$MODEL"
+  fi
 fi
 
-if [[ -z "$SCENARIO_ID" && -z "$SKILL_FILTER" && "$RUN_ALL" -eq 0 ]]; then
+if [[ "${#SCENARIO_FILTERS[@]}" -eq 0 && -z "$SKILL_FILTER" && "$RUN_ALL" -eq 0 ]]; then
   echo "Error: specify one of --scenario <id>, --skill <name>, or --all" >&2
   usage >&2
   exit 2
@@ -83,11 +94,13 @@ mkdir -p "$OUT_DIR"
 OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 
 # Resolve selected scenario IDs
-SCENARIO_IDS="$(python3 - "$SCRIPT_DIR/scenarios" "$SCENARIO_ID" "$SKILL_FILTER" <<'PY'
+SCENARIO_IDS="$(python3 - "$SCRIPT_DIR/scenarios" "$SKILL_FILTER" "${SCENARIO_FILTERS[@]+"${SCENARIO_FILTERS[@]}"}" <<'PY'
 import json, sys
 from pathlib import Path
 
-scenarios_dir, wanted_id, wanted_skill = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+scenarios_dir = Path(sys.argv[1])
+wanted_skill = sys.argv[2]
+wanted_ids = set(sys.argv[3:])
 ids = []
 for p in sorted(scenarios_dir.glob("*.json")):
     data = json.loads(p.read_text(encoding="utf-8"))
@@ -95,10 +108,15 @@ for p in sorted(scenarios_dir.glob("*.json")):
     if wanted_skill and skill != wanted_skill:
         continue
     for sc in data["scenarios"]:
-        if wanted_id and sc["id"] != wanted_id:
+        if wanted_ids and sc["id"] not in wanted_ids:
             continue
         ids.append(f"{skill}\t{sc['id']}")
 if not ids:
+    sys.exit(1)
+found_ids = {line.split("\t", 1)[1] for line in ids}
+missing = sorted(wanted_ids - found_ids)
+if missing:
+    print(f"Error: unknown scenario id(s): {', '.join(missing)}", file=sys.stderr)
     sys.exit(1)
 print("\n".join(ids))
 PY
@@ -106,6 +124,7 @@ PY
   echo "Error: no matching scenarios found" >&2
   exit 1
 }
+SCENARIO_IDS="$(printf '%s\n' "$SCENARIO_IDS" | tr -d '\r')"
 
 # Prepare isolated harness template homes for codex / copilot once per run.
 # Each scenario copies the template into its own run dir so parallel runs never
@@ -266,6 +285,9 @@ EOF
   echo "Scenario: $SID ($SKILL)"
   echo "Workspace: $RUN_DIR/repo"
   echo "Prompt:    $PROMPT"
+  if [[ "$SETUP_ONLY" -eq 0 ]]; then
+    echo "Harness:   $HARNESS (model: ${EFFECTIVE_MODEL:-<harness default>})"
+  fi
 
   if [[ "$SETUP_ONLY" -eq 1 ]]; then
     mkdir -p "$EMPTY_GH_CONFIG_DIR"
@@ -282,6 +304,31 @@ EOF
   elif [[ "$HARNESS" == "copilot" ]]; then
     SCENARIO_COPILOT_HOME="$RUN_DIR/.copilot-home"
     cp -Rp "$COPILOT_TMP_HOME" "$SCENARIO_COPILOT_HOME"
+  elif [[ "$HARNESS" == "agy" ]]; then
+    local PLUGINS_DIR="$REPO_ROOT/plugins"
+    if command -v cygpath >/dev/null 2>&1; then
+      PLUGINS_DIR="$(cygpath -m "$PLUGINS_DIR")"
+    fi
+    mkdir -p "$RUN_DIR/repo/.agents"
+    cat > "$RUN_DIR/repo/.agents/plugins.json" <<EOF
+{
+  "entries": [
+    {
+      "path": "$PLUGINS_DIR",
+      "include_only": ["dev-process-kit"]
+    }
+  ]
+}
+EOF
+    echo ".agents/" >> "$RUN_DIR/repo/.git/info/exclude"
+  fi
+
+  local MODEL_ARGS=()
+  if [[ -n "$EFFECTIVE_MODEL" ]]; then
+    case "$HARNESS" in
+      codex) MODEL_ARGS=(-m "$EFFECTIVE_MODEL") ;;
+      *)     MODEL_ARGS=(--model "$EFFECTIVE_MODEL") ;;
+    esac
   fi
 
   local EXIT_CODE
@@ -301,12 +348,21 @@ EOF
           --plugin-dir "$REPO_ROOT/plugins/dev-process-kit" \
           --permission-mode auto \
           --add-dir "$RUN_DIR" \
+          "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" \
           -- "$PROMPT"
         ;;
       codex)
+        local CODEX_EXTRA_ARGS=()
+        # On Windows, an isolated CODEX_HOME without windows.sandbox falls back
+        # to read-only even with --approve-for-me.
+        if command -v cygpath >/dev/null 2>&1; then
+          CODEX_EXTRA_ARGS=(-c 'windows.sandbox="unelevated"')
+        fi
         CODEX_HOME="$SCENARIO_CODEX_HOME" codex exec \
           --approve-for-me \
           --add-dir "$RUN_DIR" \
+          "${CODEX_EXTRA_ARGS[@]+"${CODEX_EXTRA_ARGS[@]}"}" \
+          "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" \
           "$PROMPT"
         ;;
       copilot)
@@ -317,7 +373,16 @@ EOF
           -p "$PROMPT" \
           --allow-all-tools \
           --add-dir "$RUN_DIR" \
+          "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" \
           --secret-env-vars=COPILOT_GITHUB_TOKEN
+        ;;
+      agy)
+        # --mode auto is not available on all accounts, and headless mode
+        # auto-denies unapproved commands without a prompt.
+        agy -p "$PROMPT" \
+          --dangerously-skip-permissions \
+          --add-dir "$RUN_DIR" \
+          "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}"
         ;;
     esac
   ) < /dev/null > "$RUN_DIR/response.txt" 2> "$RUN_DIR/stderr.txt"
