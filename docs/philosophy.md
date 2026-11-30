@@ -105,6 +105,22 @@ This plugin decides which design document is verified at which level of testing.
 - Business rules in the specification are written as tables of inputs and expected results. Tests copy the rows of these tables directly, so people can check the tests against the tables.
 - The AI can run acceptance tests and collect evidence, but people decide GO / NO-GO.
 
+### Kinds of verification in a quality gate, and their order
+
+A quality gate considers the following seven kinds of verification, in this order. This plugin fixes the kinds and the order; the tools, commands, and thresholds are left to `tests.md` and the repository's settings.
+
+1. Format
+2. Lint (including type checks and builds)
+3. Unit tests
+4. Integration tests
+5. Scenario tests
+6. Mutation testing
+7. Security verification (static analysis, dependency vulnerability audits, sanitizers)
+
+- **Design decides whether each kind is adopted**: whenever `tests.md` is created or its quality gates change, each of the seven kinds is either adopted, with its tool, criteria, and where the source of truth lives, or ruled out with a reason. Without a list of kinds, mutation testing and security verification drop out without anyone deciding to drop them.
+- **Implementation never skips a kind silently**: the gates run in this order, and a failure is fixed before moving to the next one. A kind missing from `tests.md` does not stop the implementation, and no new tool is introduced for it. The kind is reported in the PR's verification section as out of scope or unverified, and adding it to `tests.md` is suggested in a PR comment.
+- **One kind does not stand in for another**: mutation testing checks whether the tests can catch defects, and security verification checks for vulnerabilities. Passing tests, coverage, or a clean lint run do not replace them.
+
 ## What this plugin decides, and what it leaves to you
 
 This plugin decides the flow of the phases and the rules that keep the flow intact. They are not treated as a matter of personal preference that each user can change.
@@ -117,5 +133,5 @@ This plugin decides the flow of the phases and the rules that keep the flow inta
 | One implementation PR per Issue | Branch names, how branches are created, and how the integration branch is incorporated |
 | The PR stays in Draft while a decision is pending | Coding conventions |
 | External specification problems found during implementation stop it and are fixed in a separate design PR; internal design is decided in unit tests | Test frameworks and tools |
-| Which design document is verified at which level | How quality gates are run |
+| Which design document is verified at which level, and the kinds of verification in a quality gate and their order | Tools, commands, and thresholds of quality gates |
 | The definition of each kind of test (including TDD for unit tests) | Detailed conventions for writing tests, such as test names |
