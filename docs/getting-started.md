@@ -71,7 +71,7 @@ You use the number of the new Issue (#12 here) in the next phase.
 /dev-process-kit:design 12
 ```
 
-`dev-process-kit:design` reads the Issue, creates or updates `requirements.md`, `specification.md`, `architecture.md`, and `tests.md`, and opens a design PR that contains only design documents. In a repository with no design documents yet, it creates all four from templates.
+`dev-process-kit:design` reads the Issue, creates or updates `requirements.md` (with separated business scenarios in `docs/scenarios/`), `specification.md`, `architecture.md` (with separated ADRs in `docs/adr/`), and `tests.md`, and opens a design PR that contains only design documents. In a repository with no design documents yet, it creates all four from templates.
 
 The design documents are written as finished work. For undecided points, the skill picks the most reasonable option and writes it as the specification, with no assumption or unapproved markers, then asks in design PR comments whether that choice is right. Answers are reflected by rewriting the relevant sections, so merging the design PR means everything written in it is agreed.
 
@@ -91,7 +91,7 @@ When you are satisfied, merge the design PR. **This merge means the specificatio
 /dev-process-kit:implement 12
 ```
 
-`dev-process-kit:implement` works from the merged design documents: it builds parts test-first with unit tests (TDD), verifies the specification and business requirements with integration and scenario tests, and opens one implementation PR per Issue. The PR body contains `Closes #12` and the tests that correspond to each acceptance criterion.
+`dev-process-kit:implement` works from the merged design documents: it builds parts test-first with unit tests (TDD), verifies the specification with module integration tests (and software integration tests when external dependencies exist) and verifies overall behavior with system tests, and opens one implementation PR per Issue. The PR body contains `Closes #12` and the tests that correspond to each acceptance criterion.
 
 If the external specification in the design documents has a gap or an error, `dev-process-kit:implement` stops. It turns the implementation PR into a Draft, tells you which section needs fixing, and asks you to run `/dev-process-kit:design 12`. Once you review and merge that design PR, run `/dev-process-kit:implement 12` again to resume the implementation. Details that the design documents do not cover (internal design) do not stop it: it decides them, expresses them as unit tests, and lists them in the PR body.
 
@@ -99,7 +99,7 @@ If you want to change the specification while the implementation is in progress,
 
 ## 6. Run acceptance tests and merge the implementation PR (your part)
 
-Run acceptance tests against the acceptance criteria in `requirements.md` and decide GO / NO-GO.
+Acceptance testing is outside the scope of `dev-process-kit` and is designed and conducted by you. Review the implementation PR, run your own acceptance tests, and decide GO / NO-GO.
 
 - **NO-GO**: Leave review comments on the implementation PR and ask `dev-process-kit:implement` to address them (for example, "address the review on PR #13").
 - **GO**: Review and merge the implementation PR. The merge completes Issue #12.

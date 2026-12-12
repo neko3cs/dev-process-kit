@@ -71,7 +71,7 @@ agy plugin install https://github.com/neko3cs/dev-process-kit/plugins/dev-proces
 /dev-process-kit:design 12
 ```
 
-`dev-process-kit:design` は Issue を読み、`requirements.md`・`specification.md`・`architecture.md`・`tests.md` を作成または更新して、設計文書だけの設計 PR を作ります。設計文書が無いリポジトリでは、テンプレートから4つの文書を新しく作ります。
+`dev-process-kit:design` は Issue を読み、`requirements.md`（業務シナリオは `docs/scenarios/` に分離）・`specification.md`・`architecture.md`（ADR は `docs/adr/` に分離）・`tests.md` を作成または更新して、設計文書だけの設計 PR を作ります。設計文書が無いリポジトリでは、テンプレートから4つの文書を新しく作ります。
 
 設計文書は完成品として書かれます。決まっていない箇所は最も妥当な案が選ばれ、仮定や未承認の印を付けずに仕様として書かれます。その案でよいかは、設計 PR のコメントで質問されます。回答は該当箇所の書き換えで反映されるため、設計 PR をマージすれば、書かれた内容がすべて合意されたことになります。
 
@@ -91,7 +91,7 @@ agy plugin install https://github.com/neko3cs/dev-process-kit/plugins/dev-proces
 /dev-process-kit:implement 12
 ```
 
-`dev-process-kit:implement` は、マージ済みの設計文書をもとに、ユニットテストを先に書いて部品を作るテスト駆動開発（TDD）で実装し、インテグレーションテストとシナリオテストで仕様と業務要件を確かめて、Issue 1つにつき1つの実装 PR を作ります。PR 本文には `Closes #12` と、受け入れ基準ごとに対応するテストが書かれます。
+`dev-process-kit:implement` は、マージ済みの設計文書をもとに、単体テストを先に書いて部品を作るテスト駆動開発（TDD）で実装し、モジュール間結合テスト・ソフトウェア間結合テスト（外部依存がある場合のみ）・システムテストで仕様と業務シナリオを確かめて、Issue 1つにつき1つの実装 PR を作ります。PR 本文には `Closes #12` と、受け入れ基準ごとに対応するテストが書かれます。
 
 設計文書に書かれた外部仕様に不足や誤りが見つかると、`dev-process-kit:implement` は実装を止めます。実装 PR を Draft にし、直す必要のある節を示して、`/dev-process-kit:design 12` の実行を頼みます。その設計 PR をレビューしてマージしてから、もう一度 `/dev-process-kit:implement 12` を実行すると、実装が再開されます。設計文書に書かれていない細部（内部設計）では止まりません。決めた内容をユニットテストで表し、PR 本文に挙げます。
 
@@ -99,7 +99,7 @@ agy plugin install https://github.com/neko3cs/dev-process-kit/plugins/dev-proces
 
 ## 6. 受け入れテストをして、実装 PR をマージする（人の作業）
 
-`requirements.md` の受け入れ基準に照らして受け入れテストをし、GO / NO-GO を判断します。
+受入テストは `dev-process-kit` の範囲外であり、利用者が考えて実施します。実装 PR をレビューし、受入テストの結果から GO / NO-GO を判断します。
 
 - **NO-GO**: 実装 PR にレビューコメントを付け、`dev-process-kit:implement` に対応を頼みます（「PR #13 のレビューに対応して」など）。
 - **GO**: 実装 PR をレビューしてマージします。マージで Issue #12 が完了します。
