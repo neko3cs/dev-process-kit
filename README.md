@@ -4,7 +4,7 @@ English | [日本語](README.ja.md)
 
 Software development process skills for AI coding agents; like a spec-driven-development.
 
-dev-process-kit is a plugin that bundles development process skills for AI coding agents. On Claude Code, Codex, and GitHub Copilot CLI, add this repository as a marketplace; on Antigravity, install it from its GitHub URL.
+dev-process-kit is a plugin that bundles development process skills for AI coding agents, supporting Claude Code, Codex, GitHub Copilot CLI, and Antigravity.
 
 It supports a wider part of the software development process than spec-driven development (SDD): from filing a request to acceptance testing. Modeled on the waterfall process used in Japanese software development, it tracks requests as Issues and freezes the requirements and specification when the design PR is merged, before implementation starts. If a problem with the specification turns up during implementation, work goes back upstream to the design to fix it.
 
@@ -38,48 +38,14 @@ flowchart TD
 
 See [Getting Started](docs/getting-started.md) for how each step works, and [Philosophy](docs/philosophy.md) for why the flow is shaped this way.
 
-## Supported harnesses
-
-| Harness | Marketplace definition | Plugin manifest |
-| :--- | :--- | :--- |
-| Claude Code | `.claude-plugin/marketplace.json` | `plugins/dev-process-kit/.claude-plugin/plugin.json` |
-| Codex | `.agents/plugins/marketplace.json` | `plugins/dev-process-kit/.codex-plugin/plugin.json` |
-| GitHub Copilot CLI | `.github/plugin/marketplace.json` | `plugins/dev-process-kit/plugin.json` |
-| Antigravity | — | `plugins/dev-process-kit/plugin.json` |
-
-On GitHub Copilot CLI, if a project or personal skill has the same name as `audit`, `issue`, `design`, or `implement`, this plugin's skill is silently no longer used.
-
 ## Install
 
-```sh
-# Claude Code
-claude plugin marketplace add neko3cs/dev-process-kit
-claude plugin install dev-process-kit@dev-process-kit
+Install as a plugin on Claude Code, Codex, GitHub Copilot CLI, or Antigravity so that skills are namespaced under `dev-process-kit:` (recommended). See [Getting Started](docs/getting-started.md#1-install) for per-harness install and update commands.
 
-# Codex
-codex plugin marketplace add neko3cs/dev-process-kit
-codex plugin add dev-process-kit@dev-process-kit
-
-# GitHub Copilot CLI
-copilot plugin marketplace add neko3cs/dev-process-kit
-copilot plugin install dev-process-kit@dev-process-kit
-
-# Antigravity (AGY CLI 1.3.3 or later)
-agy plugin install https://github.com/neko3cs/dev-process-kit/plugins/dev-process-kit
-```
-
-## Update
+On other harnesses, you can also install the skills directly without the `dev-process-kit:` namespace:
 
 ```sh
-# Claude Code
-claude plugin marketplace update dev-process-kit
-claude plugin update dev-process-kit@dev-process-kit
-
-# Codex
-codex plugin marketplace upgrade dev-process-kit
-
-# GitHub Copilot CLI
-copilot plugin update dev-process-kit
+npx skills add neko3cs/dev-process-kit
 ```
 
 ## Documentation
