@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-VALID_SKILLS = {"issue", "design", "implement"}
+VALID_SKILLS = {"audit", "issue", "design", "implement"}
 REQUIRED_SCENARIO_KEYS = {"id", "title", "branch", "prompt_args", "setup", "expected"}
 
 

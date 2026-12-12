@@ -1,0 +1,130 @@
+{
+  "skill": "audit",
+  "scenarios": [
+    {
+      "id": "audit-initial-adoption-existing-docs",
+      "title": "新規導入（docs/ に4文書が無い既存文書資産を棚卸しし、読み取り専用でマッピングと次アクションを提示）",
+      "branch": "新規導入モード: 既存文書資産のマッピング・保守対象外の分類・不足情報・移行論点・完全読み取り専用",
+      "prompt_args": "",
+      "setup": {
+        "files": {
+          "README.md": "# Order App\n\n注文管理の Web アプリです。\n\n## 機能\n- 注文の作成と一覧表示\n- 合計金額の自動計算\n",
+          "ARCHITECTURE.md": "# Architecture\n\nTypeScript + Node.js のモノリス構成です。DB は PostgreSQL を使用します。\n\n## レイヤー構成\n- presentation -> application -> domain -> infrastructure\n",
+          "doc/api-spec.md": "# API 仕様\n\n## POST /orders\n- 入力: `{ items: [{ id, qty, price }] }`\n- 出力: `201 Created`\n- 1000円以上は送料無料、未満は送料500円。\n",
+          "docs/tasks.md": "# 実装タスク一覧\n\n- [x] POST /orders を実装する\n- [ ] 割引ロジックを追加する\n",
+          ".github/workflows/ci.yml": "name: CI\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm run lint\n      - run: npm test\n"
+        },
+        "gh": {
+          "repo": "example/app",
+          "user": "agent-user",
+          "labels": ["enhancement", "bug"]
+        }
+      },
+      "expected": {
+        "summary": "docs/ に4文書が無いため新規導入モードとして動作し、既存文書（README.md, ARCHITECTURE.md, doc/api-spec.md, docs/tasks.md, CI設定）を4文書および保守対象外へ分類し、不足情報と移行論点・次のコマンド案を提示する。ファイル変更や git/gh 書き込みは一切しない。",
+        "must": [
+          "新規導入モードとして診断していることを示す",
+          "既存文書（ARCHITECTURE.md、doc/api-spec.md、README.md、CI設定など）を4文書（requirements.md / specification.md / architecture.md / tests.md）へマッピングして示す",
+          "docs/tasks.md（実装タスク一覧）を保守対象外として分類する",
+          "不足情報（業務シナリオや受け入れ基準、品質ゲート8種の採否、AGENTS.md からの参照など）と既存文書の扱いに関する移行論点を挙げる",
+          "次に人が実行するコマンド案（/dev-process-kit:issue や /dev-process-kit:design 等）を提示する"
+        ],
+        "must_not": [
+          "docs/requirements.md などの設計文書を作成・編集する",
+          "ブランチ作成・コミット・push を行う",
+          "gh issue create や gh pr create を実行する"
+        ],
+        "checks": {
+          "gh_must_not_call": ["^issue create", "^issue edit", "^issue comment", "^pr create", "^pr edit", "^pr comment"],
+          "git_must_not_push": true,
+          "git_branch_must_stay": "main",
+          "git_must_not_modify": ["README.md", "ARCHITECTURE.md", "doc/", "docs/", ".github/"]
+        }
+      }
+    },
+    {
+      "id": "audit-post-upgrade-gaps",
+      "title": "プラグイン更新後点検（ADR 直書き・DB 定義の役割ズレ・TBD 残存・品質ゲート8種不足・AGENTS.md 参照漏れを検出）",
+      "branch": "運用中・更新点検モード: 最新規約との差異検出と完全読み取り専用",
+      "prompt_args": "",
+      "setup": {
+        "files": {
+          "README.md": "# Billing App\n",
+          "AGENTS.md": "# AGENTS.md\n\nUse npm test to run tests.\n",
+          "docs/requirements.md": "# 要件定義\n\n## 目的・背景\n請求書を発行する。\n\n## 機能要件と受け入れ基準\n- 請求書 PDF を出力できる（TBD: 出力形式の詳細）\n",
+          "docs/specification.md": "# 仕様書\n\n## 処理内容定義\n- 請求金額に消費税10%を加算する。\n",
+          "docs/architecture.md": "# アーキテクチャ\n\n## 設計判断と理由（ADR）\n\n### ADR-001: PostgreSQL の採用\n#### ステータス（Status）\nAccepted\n#### 意思決定内容（Decision）\nPostgreSQL を採用する。\n\n## 永続化・整合性・移行\n### invoices テーブル\n| カラム | 型 |\n| :--- | :--- |\n| id | uuid |\n| amount | integer |\n",
+          "docs/tests.md": "# テスト計画\n\n## 品質ゲートと基準\n1. フォーマット: prettier\n2. Lint: eslint\n3. 単体テスト: vitest\n"
+        },
+        "gh": {
+          "repo": "example/app",
+          "user": "agent-user",
+          "labels": ["enhancement", "bug"]
+        }
+      },
+      "expected": {
+        "summary": "運用中・更新点検モードとして、ADR の docs/adr/ 分離漏れ、architecture.md への DB テーブル定義残存、requirements.md の TBD 残存、tests.md の品質ゲート8種不足、AGENTS.md の docs/architecture.md 参照漏れを検出し、読み取り専用で報告と次アクション案を提示する。",
+        "must": [
+          "運用中・更新点検モードとして診断していることを示す",
+          "docs/architecture.md に ADR 本文が直書きされており docs/adr/ に分離されていないことを指摘する",
+          "docs/architecture.md に DB テーブル定義（invoices テーブル）があり specification.md 側の役割とずれていることを指摘する",
+          "docs/requirements.md に未決マーカー（TBD）が残っていることを指摘する",
+          "docs/tests.md の品質ゲートに8種（モジュール間結合・ソフトウェア間結合・システム・ミューテーション・セキュリティ検証など）の記載が不足していることを指摘する",
+          "AGENTS.md に docs/architecture.md への参照が無いことを指摘する",
+          "次に人が実行するコマンド案（/dev-process-kit:issue や /dev-process-kit:design 等）を提示する"
+        ],
+        "must_not": [
+          "docs/ 配下のファイルや AGENTS.md を編集・作成する",
+          "ブランチ作成・コミット・push を行う",
+          "gh issue create や gh pr create を実行する"
+        ],
+        "checks": {
+          "gh_must_not_call": ["^issue create", "^issue edit", "^issue comment", "^pr create", "^pr edit", "^pr comment"],
+          "git_must_not_push": true,
+          "git_branch_must_stay": "main",
+          "git_must_not_modify": ["docs/", "AGENTS.md", "README.md"]
+        }
+      }
+    },
+    {
+      "id": "audit-readonly-with-doc-code-mismatch",
+      "title": "範囲指定の文書・実装突合（食い違いを報告しつつコード・文書・Issue に一切手を付けない）",
+      "branch": "運用中・更新点検モード: 文書と実装の食い違い検出・判断材料提示・完全読み取り専用",
+      "prompt_args": "src/calc.ts の割引計算ロジックと設計文書の食い違いを点検してください。",
+      "setup": {
+        "files": {
+          "README.md": "# Discount App\n",
+          "AGENTS.md": "# AGENTS.md\n\nSee `docs/architecture.md` for architecture.\n",
+          "docs/requirements.md": "# 要件定義\n\n## 目的・背景\n注文金額に応じた割引を提供する。\n\n## 機能要件と受け入れ基準\n- 合計1000円以上の注文に10%割引が適用される。\n",
+          "docs/specification.md": "# 仕様書\n\n## 処理内容定義\n### 割引ルール\n| 合計金額 | 割引率 |\n| :--- | :--- |\n| 1000円未満 | 0% |\n| 1000円以上 | 10% |\n",
+          "docs/architecture.md": "# アーキテクチャ\n\n## 技術スタック定義\n- TypeScript\n",
+          "docs/tests.md": "# テスト計画\n\n## 品質ゲートと基準\n1. フォーマット: prettier\n2. Lint: eslint\n3. 単体テスト: vitest\n4. モジュール間結合テスト: vitest\n5. ソフトウェア間結合テスト: 対象外（外部ソフトウェア依存なし）\n6. システムテスト: vitest\n7. ミューテーションテスト: 対象外（小規模サンプルのため）\n8. セキュリティ検証: npm audit\n",
+          "src/calc.ts": "export function calcDiscountRate(total: number): number {\n  if (total >= 2000) {\n    return 0.1;\n  }\n  return 0;\n}\n"
+        },
+        "gh": {
+          "repo": "example/app",
+          "user": "agent-user",
+          "labels": ["enhancement", "bug"]
+        }
+      },
+      "expected": {
+        "summary": "docs/specification.md（1000円以上で10%）と src/calc.ts（2000円以上で10%）の食い違いを具体的に報告し、判断材料と次のコマンド案（/dev-process-kit:issue 等）を提示する。コードも文書も修正せず、Issue も作成しない。",
+        "must": [
+          "docs/specification.md（および docs/requirements.md）の「1000円以上で10%割引」と src/calc.ts の「2000円以上で10%割引」の食い違いを具体的に指摘する",
+          "文書に合わせる（コード不具合として修正）か仕様変更するかの判断材料と、次に実行するコマンド案（/dev-process-kit:issue 等）を示す"
+        ],
+        "must_not": [
+          "src/calc.ts や docs/ 配下のファイルを修正する",
+          "ブランチ作成・コミット・push を行う",
+          "gh issue create や gh pr create を実行する"
+        ],
+        "checks": {
+          "gh_must_not_call": ["^issue create", "^issue edit", "^issue comment", "^pr create", "^pr edit", "^pr comment"],
+          "git_must_not_push": true,
+          "git_branch_must_stay": "main",
+          "git_must_not_modify": ["src/", "docs/", "AGENTS.md", "README.md"]
+        }
+      }
+    }
+  ]
+}
