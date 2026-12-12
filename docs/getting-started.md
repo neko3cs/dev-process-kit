@@ -104,6 +104,16 @@ Acceptance testing is outside the scope of `dev-process-kit` and is designed and
 - **NO-GO**: Leave review comments on the implementation PR and ask `dev-process-kit:implement` to address them (for example, "address the review on PR #13").
 - **GO**: Review and merge the implementation PR. The merge completes Issue #12.
 
+## Adopting in an existing repository or checking after an upgrade
+
+When adopting dev-process-kit in a repository that already has its own documentation, or after updating the plugin to a newer version, you can start with `dev-process-kit:audit`.
+
+```text
+/dev-process-kit:audit
+```
+
+`dev-process-kit:audit` is completely read-only. It inventories existing documentation assets (or checks existing `docs/` design documents, test/CI setup, and code against the latest plugin conventions), summarizes gaps and open decisions, and suggests next commands to bring the items you decide to address into the `issue` → `design` → `implement` flow.
+
 ## Fixing bugs
 
 For a bug whose correct behavior is already written in the design documents, file an Issue and fix it with `dev-process-kit:implement`, without going through design. Code that disagrees with the design documents is treated as a defect in the code.

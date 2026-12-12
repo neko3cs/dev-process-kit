@@ -2,15 +2,47 @@
 
 English | [日本語](skills.ja.md)
 
-This page summarizes what the three dev-process-kit skills read, produce, and do not do. Each skill's `SKILL.md` and its `references/` files are the authoritative source for the detailed steps and decision criteria. The skill files are written in Japanese, but the Issues, design documents, and PRs they produce follow the language of the target repository.
+This page summarizes what the four dev-process-kit skills read, produce, and do not do. Each skill's `SKILL.md` and its `references/` files are the authoritative source for the detailed steps and decision criteria. The skill files are written in Japanese, but the Issues, design documents, PRs, and reports they produce follow the language of the target repository or conversation.
 
 | Skill | Phase | Reads | Produces |
 | :--- | :--- | :--- | :--- |
+| [`dev-process-kit:audit`](#dev-process-kitaudit) | Audit (adoption / upgrade / check) | Existing docs, `docs/` design documents, `AGENTS.md`, test/CI config, code | Read-only audit report and recommended next commands |
 | [`dev-process-kit:issue`](#dev-process-kitissue) | File | The user's request, Issue templates | GitHub Issue, Issue comments |
 | [`dev-process-kit:design`](#dev-process-kitdesign) | Design | Issue, existing design documents, code | Four design documents, design PR, question comments |
 | [`dev-process-kit:implement`](#dev-process-kitimplement) | Implementation | Issue, merged design documents and design PRs | Product code, test code, implementation PR |
 
 None of the skills decide PR format, branch names, test frameworks, or the tools, commands, and thresholds of quality gates (only the kinds of verification a quality gate considers, and their order, are fixed by the plugin). They follow the repository's conventions and templates and the user's instructions.
+
+## `dev-process-kit:audit`
+
+Runs a read-only audit of the repository against the latest dev-process-kit conventions and reports gaps and recommended next actions. Source: [`skills/audit/SKILL.md`](../plugins/dev-process-kit/skills/audit/SKILL.md)
+
+### When to use
+
+- When adopting dev-process-kit in an existing repository that already has its own documentation, to inventory existing documentation assets and map them to the four design documents before running `dev-process-kit:issue` / `dev-process-kit:design`
+- After updating dev-process-kit, to find where existing design documents, test/CI setup, or conventions lag behind the latest plugin rules
+- For a periodic health check of cross-document consistency, 8-kind quality gate coverage, and doc-vs-code alignment
+
+It runs only when called by name. A general request such as "audit this repo" or "check the docs" does not start it.
+
+```text
+/dev-process-kit:audit
+```
+
+### What it does
+
+- Switches modes based on whether the four design documents exist under `docs/`:
+  - **Initial adoption mode** (no design documents under `docs/`): inventories existing documentation assets (`README*`, `docs/**`, `doc/**`, `adr/**`, `ARCHITECTURE*`, `CONTRIBUTING*`, CI/test configs, etc.), maps each document or section to `requirements.md` (+ `docs/scenarios/`), `specification.md`, `architecture.md` (+ `docs/adr/`), `tests.md`, or out-of-scope (task lists, internal implementation copies, test case procedures), lists missing information, and summarizes migration questions.
+  - **Ongoing / post-upgrade mode** (one or more design documents under `docs/`): checks gaps against the latest plugin conventions (location under `docs/`, separation and indexes of `docs/scenarios/` and `docs/adr/`, role boundaries across the four documents, leftover undecided markers or HTML comments, 8-kind quality gates and coverage scope in `tests.md`, `AGENTS.md` reference), cross-document consistency, test/CI configuration alignment, and (within a scoped or manageable range) doc-vs-code mismatches.
+- Uses the authoritative files in the same plugin (`design/SKILL.md`, `design/references/policy.md`, `design/assets/templates/`, `implement/SKILL.md`, `implement/references/quality-gate.md`) as the evaluation criteria rather than duplicating rules.
+- Reports findings in a structured summary (summary, findings/mapping, open decisions, recommended next commands such as `/dev-process-kit:issue` or `/dev-process-kit:design`, and unchecked/out-of-scope areas).
+
+### What it does not do
+
+- Edit, create, or delete any files (completely read-only)
+- Create branches, commit, push, or create/edit/comment on Issues or PRs
+- Invoke other skills or perform their procedures on the user's behalf
+- Fetch or analyze documents outside the repository (such as GitHub Wiki)
 
 ## `dev-process-kit:issue`
 
