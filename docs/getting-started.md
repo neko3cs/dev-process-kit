@@ -16,11 +16,11 @@ After installation, the phases run from top to bottom. Phases marked "—" are d
 
 | No. | Phase | Skill | What happens |
 | :--- | :--- | :--- | :--- |
-| 1 | [File](#2-file-the-request-as-an-issue) | `issue` | The request is recorded in an Issue. What to build and the acceptance criteria are not decided here |
+| 1 | [File](#2-file-the-request-as-an-issue) | `issue` | The request is recorded in an Issue. Agreeing on requirements and finalizing acceptance criteria happen in design, not here |
 | 2 | [Design](#3-open-a-design-pr) | `design` | The Issue is designed into four documents and a design PR is opened. The documents are written as finished work, and choices made on undecided points are asked about in PR comments |
-| 3 | [Design agreement](#4-review-and-merge-the-design-pr-your-part) | — | A person reviews and merges the design PR. The merge means the specification is agreed and frozen |
+| 3 | [Design agreement](#4-review-and-merge-the-design-pr-your-part) | — | A person reviews and merges the design PR. The merge means the requirements and specification are agreed and frozen |
 | 4 | [Implementation](#5-open-an-implementation-pr) | `implement` | Only the agreed design documents are implemented, with one implementation PR per Issue. The PR stays in Draft while a decision is pending |
-| 5 | [Acceptance testing](#6-run-acceptance-tests-and-merge-the-implementation-pr-your-part) | — | A person runs acceptance tests against the acceptance criteria in `requirements.md` and decides GO / NO-GO. NO-GO sends the work back to implementation |
+| 5 | [Acceptance testing](#6-run-acceptance-tests-and-merge-the-implementation-pr-your-part) | — | A person runs acceptance tests (outside the scope of `dev-process-kit`) to judge whether the result meets the request and works for the business, and decides GO / NO-GO. NO-GO sends the work back to implementation |
 | 6 | [Implementation agreement](#6-run-acceptance-tests-and-merge-the-implementation-pr-your-part) | — | A person reviews and merges the implementation PR. The merge completes the Issue |
 
 ## 1. Install
@@ -61,7 +61,7 @@ Describe what you want, as it is.
 /dev-process-kit:issue Make overdue tasks stand out in the task list
 ```
 
-`dev-process-kit:issue` creates the Issue following the repository's Issue templates. Without a template, it writes the body under three headings: a description, the motivation and background, and the acceptance criteria. For anything undecided, it picks the most reasonable content and writes it as the request, without assumption markers. It does not stop to ask; it asks in an Issue comment whether that content is right.
+`dev-process-kit:issue` creates the Issue following the repository's Issue templates. Without a template, it writes the body under three headings: a description, the motivation and background, and the acceptance criteria (at the request level; finalized requirements and verifiable acceptance criteria are settled in `requirements.md` during design). For anything undecided, it picks the most reasonable content and writes it as the request, without assumption markers. It does not stop to ask; it asks in an Issue comment whether that content is right.
 
 You use the number of the new Issue (#12 here) in the next phase.
 
@@ -93,7 +93,7 @@ When you are satisfied, merge the design PR. **This merge means the specificatio
 
 `dev-process-kit:implement` works from the merged design documents: it builds parts test-first with unit tests (TDD), verifies the specification with module integration tests (and software integration tests when external dependencies exist) and verifies overall behavior with system tests, and opens one implementation PR per Issue. The PR body contains `Closes #12` and the tests that correspond to each acceptance criterion.
 
-If the external specification in the design documents has a gap or an error, `dev-process-kit:implement` stops. It turns the implementation PR into a Draft, tells you which section needs fixing, and asks you to run `/dev-process-kit:design 12`. Once you review and merge that design PR, run `/dev-process-kit:implement 12` again to resume the implementation. Details that the design documents do not cover (internal design) do not stop it: it decides them, expresses them as unit tests, and lists them in the PR body.
+If the design documents (requirements, specification, or architecture) have a gap or an error, `dev-process-kit:implement` stops. It turns the implementation PR into a Draft, tells you which section needs fixing, and asks you to run `/dev-process-kit:design 12`. Once you review and merge that design PR, run `/dev-process-kit:implement 12` again to resume the implementation. Details that the design documents do not cover (detailed design) do not stop it: it decides them, expresses them as unit tests, and lists them in the PR body.
 
 If you want to change the specification while the implementation is in progress, the current Issue is finished under the frozen specification. File the change as a new Issue and start again from design.
 
