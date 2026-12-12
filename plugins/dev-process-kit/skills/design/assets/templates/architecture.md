@@ -13,7 +13,7 @@ ADR 本文は docs/adr/ADR-001-<slug>.md に分離し、本ファイルの「技
 <!--
 書く: docs/adr/ADR-001-<slug>.md に分離した ADR の一覧表。
 書かない: 各 ADR の本文（docs/adr/ に分離する）、現在のコードから推測した理由、実装進捗（Issue・PR）。
-確認: すべての ADR ファイルが一覧表からリンクされているか。過去の ADR を削除せず、決定変更時は新規 ADR 追記と相互参照で残しているか。
+確認: すべての ADR ファイルが一覧表からリンクされているか。過去の ADR を削除せず、決定の変更・廃止時は新規 ADR 追記と相互参照で残し、旧 ADR を Deprecated にしているか。ステータス（Accepted / Proposed / Suspended / Deprecated / Rejected）が各 ADR ファイルと一致しているか。
 記録する決定が無い場合は、この節ごと省略し docs/adr/ も作らない。
 -->
 
