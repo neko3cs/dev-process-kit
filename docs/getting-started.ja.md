@@ -25,7 +25,7 @@ dev-process-kit を導入し、1つの要求を Issue から実装 PR のマー�
 
 ## 1. 導入する
 
-ハーネスに合わせて、マーケットプレイスを追加してからプラグインを導入します。
+スキルに `dev-process-kit:` 名前空間を付けて使うため、対応ハーネスではプラグインとしての導入を推奨します。
 
 ```sh
 # Claude Code
@@ -43,6 +43,27 @@ copilot plugin install dev-process-kit@dev-process-kit
 # Antigravity（AGY CLI 1.3.3 以上）
 agy plugin install https://github.com/neko3cs/dev-process-kit/plugins/dev-process-kit
 ```
+
+GitHub Copilot CLI では、プロジェクトや個人のスキルに `audit`・`issue`・`design`・`implement` と同じ名前のものがあると、このプラグインのスキルは警告なしに使われなくなります。
+
+<details>
+<summary>更新コマンド</summary>
+
+```sh
+# Claude Code
+claude plugin marketplace update dev-process-kit
+claude plugin update dev-process-kit@dev-process-kit
+
+# Codex
+codex plugin marketplace upgrade dev-process-kit
+
+# GitHub Copilot CLI
+copilot plugin update dev-process-kit
+```
+
+</details>
+
+その他のハーネスでは `npx skills add neko3cs/dev-process-kit` でスキルを直接導入することもできます（`dev-process-kit:` 名前空間は付かず、`/issue`・`/design` などで呼び出します）。
 
 スキルの呼び出し方はハーネスによって違います。
 

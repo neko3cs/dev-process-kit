@@ -25,7 +25,7 @@ After installation, the phases run from top to bottom. Phases marked "—" are d
 
 ## 1. Install
 
-Add the marketplace for your harness, then install the plugin.
+Install as a plugin for your harness so that skills are namespaced under `dev-process-kit:` (recommended).
 
 ```sh
 # Claude Code
@@ -43,6 +43,27 @@ copilot plugin install dev-process-kit@dev-process-kit
 # Antigravity (AGY CLI 1.3.3 or later)
 agy plugin install https://github.com/neko3cs/dev-process-kit/plugins/dev-process-kit
 ```
+
+On GitHub Copilot CLI, if a project or personal skill has the same name as `audit`, `issue`, `design`, or `implement`, this plugin's skill is silently no longer used.
+
+<details>
+<summary>Update commands</summary>
+
+```sh
+# Claude Code
+claude plugin marketplace update dev-process-kit
+claude plugin update dev-process-kit@dev-process-kit
+
+# Codex
+codex plugin marketplace upgrade dev-process-kit
+
+# GitHub Copilot CLI
+copilot plugin update dev-process-kit
+```
+
+</details>
+
+On other harnesses, you can install the skills directly with `npx skills add neko3cs/dev-process-kit` (without the `dev-process-kit:` namespace; invoke them as `/issue`, `/design`, etc.).
 
 How you invoke a skill depends on the harness.
 
