@@ -3,9 +3,9 @@
 # with a fixture-driven mock `gh` CLI.
 #
 # Usage:
-#   evals/run.sh --list [--skill <issue|design|implement>]
+#   evals/run.sh --list [--skill <audit|issue|design|implement>]
 #   evals/run.sh --harness <claude|codex|copilot|agy> --scenario <id> [--scenario <id> ...] [--model <model>] [--jobs <N>]
-#   evals/run.sh --harness <claude|codex|copilot|agy> --skill <issue|design|implement> [--model <model>] [--jobs <N>]
+#   evals/run.sh --harness <claude|codex|copilot|agy> --skill <audit|issue|design|implement> [--model <model>] [--jobs <N>]
 #   evals/run.sh --harness <claude|codex|copilot|agy> --all [--model <model>] [--jobs <N>]
 #   evals/run.sh --setup-only --scenario <id> [--out-dir <dir>] [--jobs <N>]
 set -euo pipefail

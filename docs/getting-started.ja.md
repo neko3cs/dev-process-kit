@@ -104,6 +104,16 @@ agy plugin install https://github.com/neko3cs/dev-process-kit/plugins/dev-proces
 - **NO-GO**: 実装 PR にレビューコメントを付け、`dev-process-kit:implement` に対応を頼みます（「PR #13 のレビューに対応して」など）。
 - **GO**: 実装 PR をレビューしてマージします。マージで Issue #12 が完了します。
 
+## 既存リポジトリへの導入やプラグイン更新時の点検
+
+独自方針の文書がすでにあるリポジトリへ導入するときや、プラグインを新しいバージョンへ更新したときは、最初に `dev-process-kit:audit` を実行できます。
+
+```text
+/dev-process-kit:audit
+```
+
+`dev-process-kit:audit` は完全読み取り専用です。既存の文書資産の棚卸し（または既存の `docs/` 設計文書・テスト/CI 設定・コードと最新規約の差異点検）を行い、論点と次に実行するコマンド案を提示します。対応すると決めた項目から `issue` → `design` → `implement` の流れに乗せます。
+
 ## バグを直すとき
 
 正しい動作がすでに設計文書に書かれているバグは、設計を経ずに Issue を起票してから `dev-process-kit:implement` で直せます。設計文書と食い違うコードは、コードの不具合として扱われます。
