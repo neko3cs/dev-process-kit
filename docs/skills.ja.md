@@ -2,15 +2,47 @@
 
 [English](skills.md) | 日本語
 
-dev-process-kit の3つのスキルが、何を読み、何を作り、何をしないかをまとめます。手順の詳細と判断基準は、各スキルの `SKILL.md` と `references/` 配下の参考資料が正本です。スキルのファイルは日本語で書かれていますが、作る Issue・設計文書・PR は対象リポジトリの言語に合わせます。
+dev-process-kit の4つのスキルが、何を読み、何を作り、何をしないかをまとめます。手順の詳細と判断基準は、各スキルの `SKILL.md` と `references/` 配下の参考資料が正本です。スキルのファイルは日本語で書かれていますが、作る Issue・設計文書・PR・レポートは対象リポジトリや会話の言語に合わせます。
 
 | スキル | 工程 | 読むもの | 作るもの |
 | :--- | :--- | :--- | :--- |
+| [`dev-process-kit:audit`](#dev-process-kitaudit) | 点検（導入・更新・定期） | 既存文書、`docs/` の設計文書、`AGENTS.md`、テスト/CI 設定、コード | 読み取り専用の診断レポートと次アクション案 |
 | [`dev-process-kit:issue`](#dev-process-kitissue) | 起票 | 利用者の要望、Issue テンプレート | GitHub Issue、Issue コメント |
 | [`dev-process-kit:design`](#dev-process-kitdesign) | 設計 | Issue、既存の設計文書、コード | 4つの設計文書、設計 PR、質問コメント |
 | [`dev-process-kit:implement`](#dev-process-kitimplement) | 実装 | Issue、マージ済みの設計文書と設計 PR | プロダクトコード、テストコード、実装 PR |
 
 どのスキルも、PR の書式・ブランチ名・テストフレームワーク・品質ゲートのツールやコマンドや閾値は決めません（品質ゲートで検討する検証の種類と順番だけはプラグインが決めます）。リポジトリの規約、テンプレート、利用者の指示に従います。
+
+## `dev-process-kit:audit`
+
+リポジトリの現状と dev-process-kit の最新規約・仕様との差異を読み取り専用で洗い出し、次のアクションを提案します。正本: [`skills/audit/SKILL.md`](../plugins/dev-process-kit/skills/audit/SKILL.md)
+
+### 使う場面
+
+- 独自方針の文書がある既存リポジトリへ dev-process-kit を新規導入するときに、`dev-process-kit:issue` や `dev-process-kit:design` の前に既存文書資産を棚卸ししたいとき
+- dev-process-kit を更新した後に、既存の設計文書やテスト/CI 設定が最新規約とどこでずれているかを確認したいとき
+- 設計文書間の整合性や品質ゲート8種の網羅状況、文書と実装の食い違いを定期的に点検したいとき
+
+名前で呼んだときだけ動きます。「リポジトリを監査して」「ドキュメントを確認して」のような一般的な依頼では起動しません。
+
+```text
+/dev-process-kit:audit
+```
+
+### 動き
+
+- リポジトリ直下の `docs/` に4つの設計文書があるかどうかでモードを切り替えます。
+  - **新規導入モード**（`docs/` に4文書が無い）: 既存文書資産（`README*`、`docs/**`、`doc/**`、`adr/**`、`ARCHITECTURE*`、`CONTRIBUTING*`、テスト/CI 設定など）を探索し、`requirements.md`（＋`docs/scenarios/`）・`specification.md`・`architecture.md`（＋`docs/adr/`）・`tests.md`・保守対象外（タスク一覧・実装の写し・テストケース手順など）のどれに引き継げるかを分類します。不足情報と移行時の論点も整理します。
+  - **運用中・更新点検モード**（`docs/` に4文書が1件以上ある）: 最新のプラグイン規約との差異（`docs/` 配置、`docs/scenarios/`・`docs/adr/` の分離と索引、4文書の役割分担、未決マーカーや HTML コメントの残存、`tests.md` の品質ゲート8種とカバレッジ対象、`AGENTS.md` からの参照など）、文書間の整合性、テスト/CI 設定とのズレ、および対象範囲の実装との食い違いを点検します。
+- 規約の二重管理を避けるため、同じプラグイン内の正本（`design/SKILL.md`、`design/references/policy.md`、`design/assets/templates/`、`implement/SKILL.md`、`implement/references/quality-gate.md`）を参照して診断します。
+- 結果を構造化して報告します（診断サマリー、検出した差異／既存文書マッピング、確認・判断が必要な論点、次に推奨する `/dev-process-kit:issue` や `/dev-process-kit:design` のコマンド案、未確認・対象外の範囲）。
+
+### しないこと
+
+- ファイルの作成・編集・削除（完全読み取り専用）
+- ブランチ作成・コミット・push、および Issue / PR の起票・編集・コメント
+- 他スキルの呼び出しや、他スキルの手順の代行
+- リポジトリ外部の文書（GitHub Wiki など）の取得・解析
 
 ## `dev-process-kit:issue`
 
