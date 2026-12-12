@@ -4,7 +4,7 @@
 
 Software development process skills for AI coding agents; like a spec-driven-development.
 
-AI コーディングエージェント向けの開発プロセス系スキルをまとめたプラグインです。Claude Code・Codex・GitHub Copilot CLI にはこのリポジトリをマーケットプレイスとして追加して、Antigravity には GitHub の URL を指定して導入できます。
+AI コーディングエージェント向けの開発プロセス系スキルをまとめたプラグインです。Claude Code・Codex・GitHub Copilot CLI・Antigravity に対応しています。
 
 仕様駆動開発（SDD）より広く、要求の起票から受入テストまでのソフトウェア開発プロセスを支援します。日本のウォーターフォール開発を下敷きに、要求を Issue で管理し、設計 PR のマージで要件と仕様を凍結してから実装に入ります。実装中に仕様の問題が見つかれば、上流の設計に戻って直します。
 
@@ -38,48 +38,14 @@ flowchart TD
 
 各工程の詳しい進め方は [Getting Started](docs/getting-started.ja.md) を、なぜこの流れなのかは [dev-process-kit の思想](docs/philosophy.ja.md) を参照してください。
 
-## 対応ハーネス
-
-| ハーネス | マーケットプレイス定義 | プラグインマニフェスト |
-| :--- | :--- | :--- |
-| Claude Code | `.claude-plugin/marketplace.json` | `plugins/dev-process-kit/.claude-plugin/plugin.json` |
-| Codex | `.agents/plugins/marketplace.json` | `plugins/dev-process-kit/.codex-plugin/plugin.json` |
-| GitHub Copilot CLI | `.github/plugin/marketplace.json` | `plugins/dev-process-kit/plugin.json` |
-| Antigravity | — | `plugins/dev-process-kit/plugin.json` |
-
-GitHub Copilot CLI では、プロジェクトや個人のスキルに `audit`・`issue`・`design`・`implement` と同じ名前のものがあると、このプラグインのスキルは警告なしに使われなくなります。
-
 ## 導入方法
 
-```sh
-# Claude Code
-claude plugin marketplace add neko3cs/dev-process-kit
-claude plugin install dev-process-kit@dev-process-kit
+スキルに `dev-process-kit:` 名前空間を付けて使うため、Claude Code・Codex・GitHub Copilot CLI・Antigravity ではプラグインとしての導入を推奨します。ハーネスごとの導入・更新コマンドは [Getting Started](docs/getting-started.ja.md#1-導入する) を参照してください。
 
-# Codex
-codex plugin marketplace add neko3cs/dev-process-kit
-codex plugin add dev-process-kit@dev-process-kit
-
-# GitHub Copilot CLI
-copilot plugin marketplace add neko3cs/dev-process-kit
-copilot plugin install dev-process-kit@dev-process-kit
-
-# Antigravity（AGY CLI 1.3.3 以上）
-agy plugin install https://github.com/neko3cs/dev-process-kit/plugins/dev-process-kit
-```
-
-## 更新方法
+その他のハーネスでは、`dev-process-kit:` 名前空間なしのスキルとして直接導入することもできます。
 
 ```sh
-# Claude Code
-claude plugin marketplace update dev-process-kit
-claude plugin update dev-process-kit@dev-process-kit
-
-# Codex
-codex plugin marketplace upgrade dev-process-kit
-
-# GitHub Copilot CLI
-copilot plugin update dev-process-kit
+npx skills add neko3cs/dev-process-kit
 ```
 
 ## ドキュメント
