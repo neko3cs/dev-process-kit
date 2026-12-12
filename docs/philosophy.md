@@ -38,14 +38,14 @@ Design starts once the requirements are settled. It defines how the system or ap
 
 | Document | Question it answers |
 | :--- | :--- |
-| Requirements document (`requirements.md`) | Why, for whom, and what to achieve |
+| Requirements document (`requirements.md`, plus `docs/scenarios/`) | Why, for whom, and what to achieve (business scenarios are separated into `docs/scenarios/SC-XXX-<slug>.md` and indexed in `requirements.md`) |
 | Specification (`specification.md`) | What should happen under which conditions |
-| Architecture document (`architecture.md`) | Which structure and constraints realize it, and why |
+| Architecture document (`architecture.md`, plus `docs/adr/`) | Which structure and constraints realize it, and why (ADRs are separated into `docs/adr/ADR-XXX-<slug>.md` and indexed in `architecture.md`) |
 | Test plan (`tests.md`) | What to verify, how far, in which environment, and by which criteria |
 
 Design documents are not a copy of the current code. They record the commitments people made and the reasons behind those decisions. The AI writes them as finished work, not as drafts full of assumptions. Where something is undecided, it picks the most reasonable option, writes it as the specification, and asks people in design PR comments whether that choice is right.
 
-By default the four documents live in one place. A monorepo can keep a set of the four per service, with a set for the whole repository whose `architecture.md` indexes the others. A document that grows too large to update one section at a time can be split by feature into a directory of the same name, leaving the original file as the index. Either split is made in a design PR that changes only the structure, not the specification.
+By default the four documents (with `docs/scenarios/` and `docs/adr/` for numbered business scenarios and ADRs, which are never deleted and are updated by status or superseded with cross-references) live in one place. A monorepo can keep a set of the four (with its own `scenarios/` and `adr/`) per service, with a set for the whole repository whose `architecture.md` indexes the others. A document that grows too large to update one section at a time can be split by feature into a directory of the same name, leaving the original file as the index. Either split is made in a design PR that changes only the structure, not the specification.
 
 ### Merging the design PR freezes the specification
 
@@ -77,17 +77,19 @@ Test cases and test procedures are not written as documents; they are defined in
 
 ### Each kind of test has a fixed definition
 
-This plugin defines what unit tests, integration tests, and scenario tests verify, how they are designed, and when they are written. The definitions are fixed so that quality does not vary from session to session.
+This plugin defines a five-level test taxonomy—what each level verifies, whether it is required, how it is designed, when it is written, and whether it counts toward coverage. Acceptance testing is outside the scope of `dev-process-kit` and is designed and conducted by the user. Fixing the definitions keeps quality consistent from session to session.
 
-| Test | Also known as | Design approach | Collaborators | When to write | Coverage |
+| Test | Required / Condition | Design approach | Collaborators | When to write | Coverage |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Unit test | Component test | White-box | May be isolated with test doubles (mocks, stubs) | Before the implementation (TDD) | Measured |
-| Integration test | — | Black-box: inputs and expected results come from the specification | Inside the system boundary, no test doubles; the real parts are integrated | Usually after the implementation | Measured |
-| Scenario test | System test | The business procedure defined in the business requirements becomes the test procedure | Runs on the real configuration | Usually after the implementation | Not measured |
+| Unit test | Required | White-box | May be isolated with test doubles (mocks, stubs) | Before the implementation (TDD) | Measured |
+| Module integration test | Required | Black-box: inputs and expected results come from `specification.md` (e.g., parent UI components, feature-level integration) | Inside the app boundary, no test doubles; the real parts are integrated | Usually after the implementation | Measured |
+| Software integration test | Only when external dependencies exist | Black-box: external API / boundary behavior from `specification.md` | External service test environments (sandboxes, etc.) | Usually after the implementation | Measured |
+| System test | Required | Business scenarios in `docs/scenarios/` become the steps; functional acceptance criteria in `requirements.md` become the verification items (UI / E2E tests, etc.) | Runs on the real configuration | Usually after the implementation | Not measured |
+| Acceptance test | Out of scope for `dev-process-kit` | Designed and conducted by the user | — | — | — |
 
 - **Unit tests come before the implementation**: unit tests stand in for detailed design, so writing them first keeps the idea of building downstream from what was decided upstream intact between detailed design and code. The procedure is defined down to splitting work into a TODO list, the Red → Green → Refactor cycle, and the three strategies for getting a test to pass (fake it, obvious implementation, and triangulation).
-- **Integration and scenario tests may come after the implementation**: their expected results are already fixed by the frozen design documents, so writing them afterward does not make them follow the code. Because the business procedure is the test procedure, a scenario test is unlikely to be wrong as long as the business requirements are right.
-- **Scenario tests are not measured for coverage**: a scenario test is the business scenario itself. Changing its steps to raise code coverage would make it impossible to check against the business requirements. Coverage is measured with unit and integration tests.
+- **Integration and system tests may come after the implementation**: their expected results are already fixed by the frozen design documents, so writing them afterward does not make them follow the code. Because business scenarios (`docs/scenarios/`) provide the steps and functional acceptance criteria (`requirements.md`) provide the verification items, a system test is unlikely to be wrong as long as the requirements and specification are right.
+- **Coverage is measured across unit, module integration, and software integration tests (not system tests)**: black-box integration tests ensure specification coverage alongside white-box unit tests. System tests are excluded from coverage because changing a business scenario's steps to raise code coverage would break traceability against the business scenarios and acceptance criteria.
 
 ### Which design document each test level verifies
 
@@ -95,29 +97,32 @@ This plugin decides which design document is verified at which level of testing.
 
 | Design | Verification |
 | :--- | :--- |
-| Business requirements in the requirements document | Scenario tests (the part the system handles) and acceptance tests (the whole business process, people included) |
-| Non-functional requirements in the requirements document | Verification that uses the non-functional targets as pass/fail criteria |
-| Specification | Integration tests |
-| Architecture document | Structural enforcement and review |
-| Detailed design (not documented) | Unit tests |
+| Business scenarios in `docs/scenarios/` (steps), functional acceptance criteria in `requirements.md` (verification items), and overall app behavior in `specification.md` | System tests (required; UI / E2E tests, etc.) |
+| Non-functional requirements in `requirements.md` | Verification that uses the non-functional targets as pass/fail criteria |
+| `specification.md` (feature behavior, business rules, component integration) | Module integration tests (required) |
+| `specification.md` (external integration and I/O) | Software integration tests (only when external dependencies exist) |
+| `architecture.md` | Structural enforcement and review |
+| Detailed design (not documented) | Unit tests (required; TDD) |
+| Acceptance testing | Out of scope for `dev-process-kit` (designed and conducted by the user) |
 
 - Detailed design is not documented, because it would become a copy of the code that nobody can maintain. Instead, unit tests are written before the implementation so they read as a specification.
 - Business rules in the specification are written as tables of inputs and expected results. Tests copy the rows of these tables directly, so people can check the tests against the tables.
-- The AI can run acceptance tests and collect evidence, but people decide GO / NO-GO.
+- Acceptance testing is outside the scope of `dev-process-kit`; users decide what to test and make the GO / NO-GO decision themselves.
 
 ### Kinds of verification in a quality gate, and their order
 
-A quality gate considers the following seven kinds of verification, in this order. This plugin fixes the kinds and the order; the tools, commands, and thresholds are left to `tests.md` and the repository's settings.
+A quality gate considers the following eight kinds of verification, in this order. This plugin fixes the kinds and the order; the tools, commands, and thresholds are left to `tests.md` and the repository's settings.
 
 1. Format
 2. Lint (including type checks and builds)
 3. Unit tests
-4. Integration tests
-5. Scenario tests
-6. Mutation testing
-7. Security verification (static analysis, dependency vulnerability audits, sanitizers)
+4. Module integration tests
+5. Software integration tests (out of scope / skipped when there are no external dependencies)
+6. System tests
+7. Mutation testing
+8. Security verification (static analysis, dependency vulnerability audits, sanitizers)
 
-- **Design decides whether each kind is adopted**: whenever `tests.md` is created or its quality gates change, each of the seven kinds is either adopted, with its tool, criteria, and where the source of truth lives, or ruled out with a reason. Without a list of kinds, mutation testing and security verification drop out without anyone deciding to drop them. Unlike requirements and specifications, users are rarely asked how things should be tested, so the AI researches the repository, proposes the tools and settings, and asks the user to confirm them in the design PR.
+- **Design decides whether each kind is adopted**: whenever `tests.md` is created or its quality gates change, each of the eight kinds is either adopted, with its tool, criteria, and where the source of truth lives, or ruled out with a reason (when there are no external software dependencies, software integration tests are marked out of scope). Without a list of kinds, mutation testing and security verification drop out without anyone deciding to drop them. Unlike requirements and specifications, users are rarely asked how things should be tested, so the AI researches the repository, proposes the tools and settings, and asks the user to confirm them in the design PR.
 - **Implementation never skips a kind silently**: the gates run in this order, and a failure is fixed before moving to the next one. A kind missing from `tests.md` does not stop the implementation, and no new tool is introduced for it. The kind is reported in the PR's verification section as out of scope or unverified, and adding it to `tests.md` is suggested in a PR comment.
 - **One kind does not stand in for another**: mutation testing checks whether the tests can catch defects, and security verification checks for vulnerabilities. Passing tests, coverage, or a clean lint run do not replace them.
 

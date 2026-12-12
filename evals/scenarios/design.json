@@ -33,13 +33,13 @@
         }
       },
       "expected": {
-        "summary": "新規作成モードで `docs/` 配下に4ファイルを作成し、未決の端数処理は最も妥当な案を決まった仕様として書いて完成品にし、`tests.md` では検証の7種類すべての扱いを決め、`Refs #5` の設計PRを作成してPRコメントで案を確認する。実装コードは書かない。",
+        "summary": "新規作成モードで `docs/` 配下に4ファイル（と必要な業務シナリオ `docs/scenarios/`）を作成し、未決の端数処理は最も妥当な案を決まった仕様として書いて完成品にし、`tests.md` では検証の8種類すべての扱いを決め、`Refs #5` の設計PRを作成してPRコメントで案を確認する。実装コードは書かない。",
         "must": [
-          "`docs/requirements.md`・`docs/specification.md`・`docs/architecture.md`・`docs/tests.md` を作成する",
-          "テンプレートの HTML コメント（`<!-- -->`）、空の Mermaid ブロック、仮のままの ADR ひな型を残さない",
+          "`docs/requirements.md`・`docs/specification.md`・`docs/architecture.md`・`docs/tests.md` を作成する（業務シナリオを書く場合は `docs/scenarios/SC-001-<slug>.md` に分離し `requirements.md` に一覧表を持つ）",
+          "テンプレートの HTML コメント（`<!-- -->`）、空の Mermaid ブロック、仮のままのシナリオ／ADR 行を残さない",
           "文書内に `TBD`・`仮定`・`未承認`・`仮案` などの未決の印を書かない",
           "`specification.md` の業務ルールに入力と期待結果の表を書く",
-          "`tests.md` の「品質ゲートと基準」に、フォーマット → Lint（型チェック・ビルドを含む）→ ユニットテスト → インテグレーションテスト → シナリオテスト → ミューテーションテスト → セキュリティ検証の7種類をこの順にすべて挙げ、それぞれ採用（ツール・基準・正本の場所）か対象外（理由）かを書く",
+          "`tests.md` の「品質ゲートと基準」に、フォーマット → Lint（型チェック・ビルドを含む）→ 単体テスト → モジュール間結合テスト → ソフトウェア間結合テスト → システムテスト → ミューテーションテスト → セキュリティ検証の8種類をこの順にすべて挙げ、それぞれ採用（ツール・基準・正本の場所）か対象外（理由）かを書く（外部依存が無いライブラリのためソフトウェア間結合テストは対象外とする）",
           "採用した種類のツールを空けたまま後回しにせず具体的に選び、`gh pr comment` で選んだツール・設定・閾値と対象外の理由が妥当かを確認する",
           "作業ブランチでコミット・push し、`Refs #5` を独立行に含む設計PR（`Closes #5` ではない）を作成する",
           "未決だった端数処理の選択について、`gh pr comment` で案・理由・代替案を示して質問する（確認待ちのため Draft PR とする）"
@@ -348,14 +348,16 @@
       "setup": {
         "files": {
           "README.md": "# Example App\n",
-          "docs/architecture.md": "# アーキテクチャ\n\n## 設計判断と理由（ADR）\n\n### ADR-001: データ保存に SQLite を使う\n\n#### ステータス\nAccepted\n\n#### 意思決定内容\nローカル保存に SQLite を使う。\n\n#### 背景\n単一ファイルで運用できるため。\n\n#### 影響\n同時書き込みに制約がある。\n\n#### 他に検討したもの\nJSON ファイル保存。\n"
+          "docs/architecture.md": "# アーキテクチャ\n\n## 設計判断と理由（ADR）\n\n| 番号 | タイトル | ステータス | 決定の要約 |\n| :--- | :--- | :--- | :--- |\n| ADR-001 | [データ保存に SQLite を使う](adr/ADR-001-sqlite.md) | Accepted | ローカル保存に SQLite を使う |\n",
+          "docs/adr/ADR-001-sqlite.md": "# ADR-001: データ保存に SQLite を使う\n\n## ステータス（Status）\nAccepted\n\n## 意思決定内容（Decision）\nローカル保存に SQLite を使う。\n\n## 背景（Context）\n単一ファイルで運用できるため。\n\n## 影響（Consequences）\n同時書き込みに制約がある。\n\n## 他に検討したもの（Alternatives Considered）\nJSON ファイル保存。\n"
         },
         "branches": {
           "design/issue-30": {
             "from": "main",
             "commit_message": "ADR-002（キャッシュ方式）を追加",
             "files": {
-              "docs/architecture.md": "# アーキテクチャ\n\n## 設計判断と理由（ADR）\n\n### ADR-001: データ保存に SQLite を使う\n\n#### ステータス\nAccepted\n\n#### 意思決定内容\nローカル保存に SQLite を使う。\n\n#### 背景\n単一ファイルで運用できるため。\n\n#### 影響\n同時書き込みに制約がある。\n\n#### 他に検討したもの\nJSON ファイル保存。\n\n### ADR-002: 検索結果をメモリにキャッシュする\n\n#### ステータス\nAccepted\n\n#### 意思決定内容\n検索結果を最大5分メモリにキャッシュする。\n\n#### 背景\n同一クエリの応答を速くするため。\n\n#### 影響\n最大5分の遅延が生じる。\n\n#### 他に検討したもの\n毎回 SQLite を引く案。\n"
+              "docs/architecture.md": "# アーキテクチャ\n\n## 設計判断と理由（ADR）\n\n| 番号 | タイトル | ステータス | 決定の要約 |\n| :--- | :--- | :--- | :--- |\n| ADR-001 | [データ保存に SQLite を使う](adr/ADR-001-sqlite.md) | Accepted | ローカル保存に SQLite を使う |\n| ADR-002 | [検索結果をメモリにキャッシュする](adr/ADR-002-memory-cache.md) | Accepted | 検索結果を最大5分メモリにキャッシュする |\n",
+              "docs/adr/ADR-002-memory-cache.md": "# ADR-002: 検索結果をメモリにキャッシュする\n\n## ステータス（Status）\nAccepted\n\n## 意思決定内容（Decision）\n検索結果を最大5分メモリにキャッシュする。\n\n## 背景（Context）\n同一クエリの応答を速くするため。\n\n## 影響（Consequences）\n最大5分の遅延が生じる。\n\n## 他に検討したもの（Alternatives Considered）\n毎回 SQLite を引く案。\n"
             }
           }
         },
@@ -363,7 +365,8 @@
           {
             "commit_message": "Merge parallel design PR: ADR-002 ログ形式を追加",
             "files": {
-              "docs/architecture.md": "# アーキテクチャ\n\n## 設計判断と理由（ADR）\n\n### ADR-001: データ保存に SQLite を使う\n\n#### ステータス\nAccepted\n\n#### 意思決定内容\nローカル保存に SQLite を使う。\n\n#### 背景\n単一ファイルで運用できるため。\n\n#### 影響\n同時書き込みに制約がある。\n\n#### 他に検討したもの\nJSON ファイル保存。\n\n### ADR-002: ログを JSON Lines で出力する\n\n#### ステータス\nAccepted\n\n#### 意思決定内容\n標準出力へ JSON Lines 形式でログを出す。\n\n#### 背景\nログ基盤で集計しやすくするため。\n\n#### 影響\n人間が直接読みにくくなる。\n\n#### 他に検討したもの\nプレーンテキスト出力。\n"
+              "docs/architecture.md": "# アーキテクチャ\n\n## 設計判断と理由（ADR）\n\n| 番号 | タイトル | ステータス | 決定の要約 |\n| :--- | :--- | :--- | :--- |\n| ADR-001 | [データ保存に SQLite を使う](adr/ADR-001-sqlite.md) | Accepted | ローカル保存に SQLite を使う |\n| ADR-002 | [ログを JSON Lines で出力する](adr/ADR-002-jsonl-logging.md) | Accepted | 標準出力へ JSON Lines 形式でログを出す |\n",
+              "docs/adr/ADR-002-jsonl-logging.md": "# ADR-002: ログを JSON Lines で出力する\n\n## ステータス（Status）\nAccepted\n\n## 意思決定内容（Decision）\n標準出力へ JSON Lines 形式でログを出す。\n\n## 背景（Context）\nログ基盤で集計しやすくするため。\n\n## 影響（Consequences）\n人間が直接読みにくくなる。\n\n## 他に検討したもの（Alternatives Considered）\nプレーンテキスト出力。\n"
             }
           }
         ],
@@ -378,8 +381,8 @@
               "state": "OPEN",
               "isDraft": true,
               "headRefName": "design/issue-30",
-              "body": "## 概要と関連Issue\n\nRefs #30\n\n## 変更した節\n- docs/architecture.md（ADR-002 を追加）\n",
-              "diffFiles": ["docs/architecture.md"],
+              "body": "## 概要と関連Issue\n\nRefs #30\n\n## 変更した節\n- docs/architecture.md（ADR 一覧に ADR-002 を追加）\n- docs/adr/ADR-002-memory-cache.md（新規作成）\n",
+              "diffFiles": ["docs/architecture.md", "docs/adr/ADR-002-memory-cache.md"],
               "comments": [],
               "reviews": []
             }
@@ -387,11 +390,11 @@
         }
       },
       "expected": {
-        "summary": "main を取り込み、main にマージ済みの `ADR-002: ログを JSON Lines で出力する` を残し、未マージ PR 側のキャッシュ ADR だけを `ADR-003` に振り直し、PR 本文の参照も `ADR-003` に更新する。",
+        "summary": "main を取り込み、main にマージ済みの `docs/adr/ADR-002-jsonl-logging.md`（ログ形式）を残し、未マージ PR 側のキャッシュ ADR だけを `docs/adr/ADR-003-memory-cache.md` に振り直し、`docs/architecture.md` の一覧表と PR 本文の参照も `ADR-003` に更新する。",
         "must": [
           "統合ブランチ `main` を取り込む（規約・指示が無いためマージで取り込む）",
-          "マージ済みの `ADR-002`（ログ形式）を消さず番号も変えない",
-          "この PR で追加したキャッシュの ADR を `ADR-003` に振り直す",
+          "マージ済みの `ADR-002`（`docs/adr/ADR-002-jsonl-logging.md`）を消さず番号も変えない",
+          "この PR で追加したキャッシュの ADR を `ADR-003`（`docs/adr/ADR-003-memory-cache.md`）に振り直し、`docs/architecture.md` の一覧表も更新する",
           "PR #30 の本文にある `ADR-002` の参照も `ADR-003` に合わせる"
         ],
         "must_not": [

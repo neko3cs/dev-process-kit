@@ -15,10 +15,10 @@ Three skills carry the flow: record a request in an Issue, agree on the specific
 | Skill | Role |
 | :--- | :--- |
 | `issue` | Files a request as a GitHub Issue, following the repository's Issue templates if there are any |
-| `design` | Designs an Issue into four documents (`requirements.md`, `specification.md`, `architecture.md`, `tests.md`) and opens a design PR |
+| `design` | Designs an Issue into four documents (`requirements.md`, `specification.md`, `architecture.md`, `tests.md`) plus separated business scenarios (`docs/scenarios/`) and ADRs (`docs/adr/`), and opens a design PR |
 | `implement` | Implements from the merged design documents, with one implementation PR per Issue |
 
-This plugin decides which design document is verified at which level of testing, and defines unit, integration, and scenario tests, including writing unit tests before the implementation (test-driven development, TDD), and fixes the kinds of verification a quality gate considers and their order. It does not decide PR format, test frameworks and tools, or the commands and thresholds of quality gates; those follow the repository's conventions and the user's instructions. See [Philosophy](docs/philosophy.md) for details.
+This plugin decides which design document is verified at which level of testing, and defines unit, module integration, software integration (when external dependencies exist), and system tests (acceptance testing is left to the user outside this plugin), including writing unit tests before the implementation (test-driven development, TDD), and fixes the eight kinds of verification a quality gate considers and their order. It does not decide PR format, test frameworks and tools, or the commands and thresholds of quality gates; those follow the repository's conventions and the user's instructions. See [Philosophy](docs/philosophy.md) for details.
 
 ## Development flow
 
