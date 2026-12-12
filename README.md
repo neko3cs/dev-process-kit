@@ -6,11 +6,11 @@ Software development process skills for AI coding agents; like a spec-driven-dev
 
 dev-process-kit is a plugin that bundles development process skills for AI coding agents. On Claude Code, Codex, and GitHub Copilot CLI, add this repository as a marketplace; on Antigravity, install it from its GitHub URL.
 
-It supports a wider part of the software development process than spec-driven development (SDD): from requirements definition to acceptance testing. Modeled on the waterfall process used in Japanese software development, it tracks requests as Issues and freezes the specification when the design PR is merged, before implementation starts. If a problem with the specification turns up during implementation, work goes back upstream to the design to fix it.
+It supports a wider part of the software development process than spec-driven development (SDD): from filing a request to acceptance testing. Modeled on the waterfall process used in Japanese software development, it tracks requests as Issues and freezes the requirements and specification when the design PR is merged, before implementation starts. If a problem with the specification turns up during implementation, work goes back upstream to the design to fix it.
 
 ## Skills
 
-Three core skills carry the daily flow—record a request in an Issue, agree on the specification in design documents, then implement with one PR per Issue—and `audit` supports initial adoption, plugin upgrades, and periodic checks as a read-only entry point.
+Three core skills carry the daily flow—record a request in an Issue, agree on the requirements and specification in design documents, then implement with one PR per Issue—and `audit` supports initial adoption, plugin upgrades, and periodic checks as a read-only entry point.
 
 | Skill | Role |
 | :--- | :--- |
@@ -28,7 +28,7 @@ flowchart TD
     Z["Adoption / upgrade / check"] -.->|"/dev-process-kit:audit"| A[Request]
     A -->|"/dev-process-kit:issue"| B[Issue]
     B -->|"/dev-process-kit:design"| C[Design PR]
-    C -->|A person reviews and merges| D[Design documents<br>Spec agreed and frozen]
+    C -->|A person reviews and merges| D[Design documents<br>Requirements & spec agreed and frozen]
     D -->|"/dev-process-kit:implement"| E[Implementation PR]
     E -->|A person runs acceptance tests| G{GO / NO-GO}
     G -->|GO: a person reviews and merges| F[Issue done]
