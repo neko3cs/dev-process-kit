@@ -10,10 +10,11 @@ It supports a wider part of the software development process than spec-driven de
 
 ## Skills
 
-Three skills carry the flow: record a request in an Issue, agree on the specification in design documents, then implement with one PR per Issue.
+Three core skills carry the daily flow—record a request in an Issue, agree on the specification in design documents, then implement with one PR per Issue—and `audit` supports initial adoption, plugin upgrades, and periodic checks as a read-only entry point.
 
 | Skill | Role |
 | :--- | :--- |
+| `audit` | Runs a read-only audit of existing documentation, design documents, test/CI setup, and implementation against the latest dev-process-kit conventions, and recommends next actions |
 | `issue` | Files a request as a GitHub Issue, following the repository's Issue templates if there are any |
 | `design` | Designs an Issue into four documents (`requirements.md`, `specification.md`, `architecture.md`, `tests.md`) plus separated business scenarios (`docs/scenarios/`) and ADRs (`docs/adr/`), and opens a design PR |
 | `implement` | Implements from the merged design documents, with one implementation PR per Issue |
@@ -24,7 +25,8 @@ This plugin decides which design document is verified at which level of testing,
 
 ```mermaid
 flowchart TD
-    A[Request] -->|"/dev-process-kit:issue"| B[Issue]
+    Z["Adoption / upgrade / check"] -.->|"/dev-process-kit:audit"| A[Request]
+    A -->|"/dev-process-kit:issue"| B[Issue]
     B -->|"/dev-process-kit:design"| C[Design PR]
     C -->|A person reviews and merges| D[Design documents<br>Spec agreed and frozen]
     D -->|"/dev-process-kit:implement"| E[Implementation PR]
@@ -45,7 +47,7 @@ See [Getting Started](docs/getting-started.md) for how each step works, and [Phi
 | GitHub Copilot CLI | `.github/plugin/marketplace.json` | `plugins/dev-process-kit/plugin.json` |
 | Antigravity | — | `plugins/dev-process-kit/plugin.json` |
 
-On GitHub Copilot CLI, if a project or personal skill has the same name as `issue`, `design`, or `implement`, this plugin's skill is silently no longer used.
+On GitHub Copilot CLI, if a project or personal skill has the same name as `audit`, `issue`, `design`, or `implement`, this plugin's skill is silently no longer used.
 
 ## Install
 
@@ -86,7 +88,7 @@ copilot plugin update dev-process-kit
 | :--- | :--- |
 | [Getting Started](docs/getting-started.md) | From installation to taking one request through Issue → design PR → implementation PR |
 | [Philosophy](docs/philosophy.md) | Why the work follows waterfall phases, and what this plugin decides and leaves to you |
-| [Skill reference](docs/skills.md) | What `issue`, `design`, and `implement` read, produce, and do not do |
+| [Skill reference](docs/skills.md) | What `audit`, `issue`, `design`, and `implement` read, produce, and do not do |
 
 ## License
 
