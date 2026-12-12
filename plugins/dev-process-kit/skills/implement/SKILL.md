@@ -1,6 +1,6 @@
 ---
 name: implement
-description: 'Implement a GitHub issue from requirements.md, specification.md, architecture.md, and tests.md on one PR. Match the issue and design PR changes to the design docs, implement with test-first unit tests (TDD) plus integration and scenario tests, verify against the docs and quality gates in tests.md, mark ready for review, and address PR reviews. Commit, push, and create or update the PR without per-operation approval. Do not write design docs. When the external spec in the docs is missing, undecided, or wrong, stop without assuming, report what is missing, and ask the user to run /dev-process-kit:design for a separate design PR and resume after merge (or ask in chat if they do not want design docs). Decide uncovered internal design without stopping and express it in unit tests. Run only when explicitly invoked by name ("/dev-process-kit:implement 4", "$dev-process-kit:implement 4"); do not select for general requests such as "fix issue #4" or "#4を直して".'
+description: 'Implement a GitHub issue from requirements.md (with docs/scenarios/), specification.md, architecture.md (with docs/adr/), and tests.md on one PR. Match the issue and design PR changes to the design docs, implement with test-first unit tests (TDD) plus module integration, software integration (when external dependencies exist), and system tests, verify against the docs and 8-kind quality gates in tests.md, mark ready for review, and address PR reviews. Commit, push, and create or update the PR without per-operation approval. Do not write design docs. When the external spec in the docs is missing, undecided, or wrong, stop without assuming, report what is missing, and ask the user to run /dev-process-kit:design for a separate design PR and resume after merge (or ask in chat if they do not want design docs). Decide uncovered internal design without stopping and express it in unit tests. Run only when explicitly invoked by name ("/dev-process-kit:implement 4", "$dev-process-kit:implement 4"); do not select for general requests such as "fix issue #4" or "#4を直して".'
 disable-model-invocation: true
 ---
 
@@ -19,7 +19,7 @@ disable-model-invocation: true
 PR の特定方法と統合ブランチ取り込みの詳細は [PR の探索・作成・レビュー対応](references/pr-and-review.md) に従います。
 
 1. `gh issue view <番号> --comments` で Issue を読む。
-2. 設計文書は統合ブランチ上のリポジトリ直下の `docs/` にある4ファイル（`requirements.md`・`specification.md`・`architecture.md`・`tests.md`）とする。場所は `docs/` 固定で、リポジトリの規約や他の場所（リポジトリ直下など）にある同名ファイルでは変えない。`docs/` に4ファイルが1つも無ければ「設計文書が無い」とする（手順6）。ルートセットの `architecture.md`「全体構成と境界」のサービス索引や分割ディレクトリ（`specification/` 等）の索引リンクから辿れる子ファイルも設計文書に含める（索引から辿れないものは含めない）。英語など他言語の設計文書では対応する役割の節を読む。「差分が設計文書だけのPR」は変更ファイルが設計文書（新しく作る `docs/` の4ファイルを含む）だけのPRを指す。
+2. 設計文書は統合ブランチ上のリポジトリ直下の `docs/` にある4ファイル（`requirements.md`・`specification.md`・`architecture.md`・`tests.md`）と、それぞれから索引リンクで辿れる業務シナリオ（`docs/scenarios/`）・ADR（`docs/adr/`）とする。場所は `docs/` 固定で、リポジトリの規約や他の場所（リポジトリ直下など）にある同名ファイルでは変えない。`docs/` に4ファイルが1つも無ければ「設計文書が無い」とする（手順6）。ルートセットの `architecture.md`「全体構成と境界」のサービス索引や分割ディレクトリ（`specification/` 等）の索引リンクから辿れる子ファイルも設計文書に含める（索引から辿れないものは含めない）。英語など他言語の設計文書では対応する役割の節を読む。「差分が設計文書だけのPR」は変更ファイルが設計文書（新しく作る `docs/` の4ファイルと `docs/scenarios/`・`docs/adr/` を含む）だけのPRを指す。
 3. 同じ Issue の未マージの実装PRを `Closes #<番号>` の独立行で探す（差分が設計文書だけの設計PRは除外）。
    - Ready for review の実装PRがある → [Ready for review の後: 指摘に対応する](references/pr-and-review.md#3-ready-for-review-の後-指摘に対応する) に進む。
    - Draft の実装PRがある → そのブランチに切り替え、統合ブランチに設計変更がマージされていれば取り込み、手順5・6を確認して「実装する」の続きを進める（ブランチもPRも作り直さない）。作業範囲と残作業は Issue、PR本文、差分から読み、設計文書の該当箇所と照合する。
@@ -58,16 +58,17 @@ PR の特定方法と統合ブランチ取り込みの詳細は [PR の探索・
 2. 実装前のテスト成否を記録する（既存の失敗と新たに壊した失敗を区別するため）。
 3. 設計文書の受け入れ基準と業務ルールを満たすように実装し、作業範囲の設計文書ごとに下の対応でテストを書く。フレームワークや細かい規約はプロジェクトに合わせるが、参考資料のテスト定義と「ユニットテストを先に書く進め方」は変えない。
 
-   | 作業範囲の設計文書 | 書くテスト | 書く時期 | 参考資料 |
+   | 作業範囲の設計文書 | 書くテスト | 必須 / 条件・書く時期 | 参考資料 |
    | :--- | :--- | :--- | :--- |
-   | `requirements.md` の業務要件 | シナリオテスト（機能をまたぐ業務の流れ） | 基本は実装の後 | [シナリオテスト](references/scenario-test.md) |
-   | `specification.md` | インテグレーションテスト（1機能の振る舞いをブラックボックスで検証。純粋な計算規則は表の行に対応づけたユニットテストでもよい） | 基本は実装の後 | [インテグレーションテスト](references/integration-test.md) |
-   | 詳細設計（文書にしない） | ユニットテスト（詳細設計の代わりとして仕様のように読む） | プロダクトコードより先（TDD） | [ユニットテスト](references/unit-test.md) |
+   | `requirements.md` の業務シナリオ（`docs/scenarios/`：手順）と機能要件の受け入れ基準（確認項目）、および `specification.md` を通したアプリ全体の振る舞い | システムテスト（UI テスト・E2E テスト等、カバレッジ対象外） | 必須・基本は実装の後 | [システムテスト](references/system-test.md) |
+   | `specification.md` の外部連携・入出力仕様 | ソフトウェア間結合テスト（外部 API 等との結合、ブラックボックス、カバレッジ対象） | 外部依存がある場合のみ・基本は実装の後 | [結合テスト](references/integration-test.md) |
+   | `specification.md`（機能単位の振る舞い・業務ルール・コンポーネント結合） | モジュール間結合テスト（React の親コンポーネントや機能レベル結合、ブラックボックス、カバレッジ対象。純粋な計算規則は表の行に対応づけた単体テストでもよい） | 必須・基本は実装の後 | [結合テスト](references/integration-test.md) |
+   | 詳細設計（文書にしない） | 単体テスト（詳細設計の代わりとして仕様のように読む、カバレッジ対象） | 必須・プロダクトコードより先（TDD） | [単体テスト](references/unit-test.md) |
 
-   部品はユニットテスト（TDD）で作り、部品がそろって機能ができたらインテグレーションテストで、業務の流れが通るようになったらシナリオテストで確かめる。
+   部品は単体テスト（TDD）で作り、部品がそろって機能ができたらモジュール間結合テストで、外部依存があればソフトウェア間結合テストで、アプリ全体の流れが通るようになったらシステムテストで確かめる。
 
    - `architecture.md` の制約はビルドの仕組みで強制できるものは強制し、できないものは PR レビューで照合する。非機能要件は `requirements.md` の目標を合否条件とする。プロジェクト固有のテストスコープ・ツール・テスト環境は `tests.md` に従う。
-   - 人を含む受け入れテストは、実行と証拠集め（操作ログ、スクリーンショット、録画）を手伝えるが GO / NO-GO は人が判断するため、結果を確認済みとせず PR 本文で人の判断を待つ項目として示す。
+   - 受入テストは利用者が考えて実施するため `dev-process-kit` の範囲外とする（このスキルでは受入テストの手順作成や実施を行わない）。
    - 対のテストを実行する仕組みが無い場合も黙って省かず、確かめられなかった範囲を PR 本文の未確認に書く（限界を `tests.md` に残す必要があれば PR コメントに候補として書く）。
    - 業務ルールの表の行はテストデータにそのまま写し、設計文書の該当箇所と人が見比べられる名前・説明を付ける。
 4. **合意済みの仕様だけを実装する。** 途中で見つかった設計の問題は下の「外部仕様と内部設計」で分けて扱う。
@@ -75,7 +76,7 @@ PR の特定方法と統合ブランチ取り込みの詳細は [PR の探索・
    - 作業範囲内の食い違い → 文書を正としてコードを直す（文書の誤りなら手順4へ）。
    - 作業範囲外の食い違い → 直さない。食い違った箇所（文書の節、コードの場所）と文書の記述を一覧にして PR コメントと終わりの報告に示す。Issue は起票せず、終わりの報告で食い違いを Issue にするかを利用者に確認する（勧めるだけで終えない。起票する場合は利用者が `/dev-process-kit:issue` を呼び、それが起票の承認になる。設計PRマージ済みで別 Issue の実装待ちと確認できる箇所は不具合扱いしない）。
 6. 途中で分かった考え・暗黙知・調査結果は設計文書には書かず PR コメントに残す（設計文書に残すべきものは「設計文書に残す候補」と明記）。設計文書は Issue・PR・コードから独立させ、未実装メモを残さない。
-7. 品質ゲートをフォーマット → Lint → ユニット → インテグレーション → シナリオ → ミューテーション → セキュリティ検証の順に通し、終了条件を満たすまで進める（ツール・基準は `tests.md`・規約・指示に従う。種類ごとの定義、`tests.md` に書かれていない種類の扱い、ガードレール、結果の分類は [品質ゲート](references/quality-gate.md)）。どの種類も黙って省かない。`tests.md` に書かれていない種類があれば、PR 本文の「動作確認」に結果を書いたうえで、`gh pr comment` で「設計文書に残す候補」として `tests.md` への追記候補を挙げる（新しいツールは入れず、実装は止めない）。
+7. 品質ゲートをフォーマット → Lint → 単体テスト → モジュール間結合テスト → ソフトウェア間結合テスト（外部依存が無い場合は対象外としてスキップ）→ システムテスト → ミューテーションテスト → セキュリティ検証の順に通し、終了条件を満たすまで進める（ツール・基準は `tests.md`・規約・指示に従う。種類ごとの定義、`tests.md` に書かれていない種類の扱い、ガードレール、結果の分類は [品質ゲート](references/quality-gate.md)）。どの種類も黙って省かない。`tests.md` に書かれていない種類があれば、PR 本文の「動作確認」に結果を書いたうえで、`gh pr comment` で「設計文書に残す候補」として `tests.md` への追記候補を挙げる（新しいツールは入れず、実装は止めない）。
 8. コミット・push し、実装PRを作成・更新する（詳細・必須項目・`Closes #<番号>` は [PR の探索・作成・レビュー対応](references/pr-and-review.md#2-実装pr-の作成更新とコミット)）。
 9. 品質ゲート・PR 本文・自動チェック指摘への対応まで終えて push してから `gh pr ready <PR番号>` で Ready for review にする（マージはユーザーの判断）。
 
@@ -105,10 +106,10 @@ PR の特定方法と統合ブランチ取り込みの詳細は [PR の探索・
 
 ## 出力形式
 
-終わりに PR の URL と UAT で参考にする受け入れ基準（設計文書の該当箇所）を示します。設計PRマージ待ちで止めた場合は設計PR URL・止めた理由・実装済み範囲を、判断待ちがあれば Draft PR と質問コメントの URL・未確認事項を、作業範囲外の食い違いがあれば一覧と PR コメント URL を示し、Issue にするかを利用者に確認します（起票する場合は利用者が `/dev-process-kit:issue` を呼びます）。
+終わりに PR の URL と対応した受け入れ基準（設計文書の該当箇所）を示します。設計PRマージ待ちで止めた場合は設計PR URL・止めた理由・実装済み範囲を、判断待ちがあれば Draft PR と質問コメントの URL・未確認事項を、作業範囲外の食い違いがあれば一覧と PR コメント URL を示し、Issue にするかを利用者に確認します（起票する場合は利用者が `/dev-process-kit:issue` を呼びます）。
 
 ## 参考資料
 
 - [PR の探索・作成・レビュー対応](references/pr-and-review.md) — PR 特定・PR 本文必須項目・Ready 後の指摘対応・ブランチ取り込み・コメント書き換え
-- [ユニットテスト](references/unit-test.md) / [インテグレーションテスト](references/integration-test.md) / [シナリオテスト](references/scenario-test.md)
+- [単体テスト](references/unit-test.md) / [結合テスト](references/integration-test.md) / [システムテスト](references/system-test.md)
 - [品質ゲート](references/quality-gate.md) — `tests.md` に沿った品質ゲートの進め方、検証ガードレール、結果の分類と報告
