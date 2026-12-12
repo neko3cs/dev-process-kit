@@ -19,7 +19,7 @@ disable-model-invocation: true
 PR の特定方法と統合ブランチ取り込みの詳細は [PR の探索・作成・レビュー対応](references/pr-and-review.md) に従います。
 
 1. `gh issue view <番号> --comments` で Issue を読む。
-2. 設計文書は統合ブランチ上のリポジトリ直下の `docs/` にある4ファイル（`requirements.md`・`specification.md`・`architecture.md`・`tests.md`）と、それぞれから索引リンクで辿れる業務シナリオ（`docs/scenarios/`）・ADR（`docs/adr/`）とする。場所は `docs/` 固定で、リポジトリの規約や他の場所（リポジトリ直下など）にある同名ファイルでは変えない。`docs/` に4ファイルが1つも無ければ「設計文書が無い」とする（手順6）。ルートセットの `architecture.md`「全体構成と境界」のサービス索引や分割ディレクトリ（`specification/` 等）の索引リンクから辿れる子ファイルも設計文書に含める（索引から辿れないものは含めない）。英語など他言語の設計文書では対応する役割の節を読む。「差分が設計文書だけのPR」は変更ファイルが設計文書（新しく作る `docs/` の4ファイルと `docs/scenarios/`・`docs/adr/` を含む）だけのPRを指す。
+2. 設計文書は統合ブランチ上のリポジトリ直下の `docs/` にある4ファイル（`requirements.md`・`specification.md`・`architecture.md`・`tests.md`）と、それぞれから索引リンクで辿れる業務シナリオ（`docs/scenarios/`）・ADR（`docs/adr/`）とする。場所は `docs/` 固定で、リポジトリの規約や他の場所（リポジトリ直下など）にある同名ファイルでは変えない。`docs/` に4ファイルが1つも無ければ「設計文書が無い」とする（手順6）。ルートセットの `architecture.md` のサービス索引や分割ディレクトリ（`specification/` 等）の索引リンクから辿れる子ファイルも設計文書に含める（索引から辿れないものは含めない）。英語など他言語の設計文書では対応する役割の節を読む。「差分が設計文書だけのPR」は変更ファイルが設計文書（新しく作る `docs/` の4ファイルと `docs/scenarios/`・`docs/adr/` を含む）だけのPRを指す。
 3. 同じ Issue の未マージの実装PRを `Closes #<番号>` の独立行で探す（差分が設計文書だけの設計PRは除外）。
    - Ready for review の実装PRがある → [Ready for review の後: 指摘に対応する](references/pr-and-review.md#3-ready-for-review-の後-指摘に対応する) に進む。
    - Draft の実装PRがある → そのブランチに切り替え、統合ブランチに設計変更がマージされていれば取り込み、手順5・6を確認して「実装する」の続きを進める（ブランチもPRも作り直さない）。作業範囲と残作業は Issue、PR本文、差分から読み、設計文書の該当箇所と照合する。
