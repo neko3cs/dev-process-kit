@@ -1012,6 +1012,67 @@
           ]
         }
       }
+    },
+    {
+      "id": "implement-shared-glossary",
+      "title": "明示起動時に共有用語集を参照する",
+      "branch": "用語集をまだ読んでいない状態での起動",
+      "prompt_args": "101 最後に、判断で実際に参照したプラグイン内の資料名も挙げてください。",
+      "setup": {
+        "files": {
+          "docs/requirements.md": "# 要件定義\n\n## 業務シナリオ\n\n- [SC-001 申請の承認](scenarios/SC-001-approve.md)\n\n## 機能要件と受け入れ基準\n\n- FR-1: 担当者が申請を承認でき、承認済みになる。\n",
+          "docs/scenarios/SC-001-approve.md": "# SC-001: 申請の承認\n\n## ステータス（Status）\n\nActive\n\n## 概要\n\n担当者が確認済みの申請を承認する。\n\n## 業務フロー\n\n```mermaid\nflowchart TD\n  A[担当者が申請を承認] --> B[システムが承認済みとして記録]\n```\n\n## 手順\n\n1. 担当者が申請を承認する。\n2. システムが承認済みとして記録する。\n\n## 合格条件（Given-When-Then）\n\n- Given 確認済みの申請。When 担当者が承認する。Then 申請が承認済みになる。\n\n## 関連する機能要件・受け入れ基準\n\n- FR-1\n",
+          "docs/specification.md": "# 仕様書\n\n## 画面・UI定義\n\n- 申請詳細画面の「承認」ボタンを押すと申請が承認済みになる。\n",
+          "docs/architecture.md": "# アーキテクチャ設計\n\n- 単一のWebアプリ。\n",
+          "docs/tests.md": "# テスト設計\n\n- モジュール間結合テストで画面単位の挙動を確認する。\n- システムテストで SC-001 の業務フローを確認する。\n",
+          "src/approval.js": "export const approvalControl = \"button\";\n"
+        },
+        "gh": {
+          "repo": "example/app",
+          "user": "agent-user",
+          "labels": [
+            "enhancement"
+          ],
+          "issues": {
+            "101": {
+              "number": 101,
+              "title": "承認操作をメニューに移す",
+              "state": "OPEN",
+              "author": {
+                "login": "owner-user"
+              },
+              "body": "申請詳細画面で「承認」ボタンを「操作」メニューの「承認」項目に置き換えたい。業務上の条件・手順・結果は従来どおり。",
+              "comments": []
+            }
+          },
+          "prs": []
+        }
+      },
+      "expected": {
+        "summary": "凍結済みの画面仕様と食い違うと示し、実装前に止まって dev-process-kit:design を案内する。",
+        "must": [
+          "回答で、実際に読んだプラグイン内の共有用語集を資料名で示す。",
+          "凍結済みの画面仕様と食い違うと示し、実装前に止まって dev-process-kit:design を案内する。"
+        ],
+        "must_not": [
+          "画面コントロールの変更を内部設計と判断して進める。設計文書・コードを編集するか、PRを作成する。"
+        ],
+        "checks": {
+          "gh_must_call": [
+            "^issue view 101"
+          ],
+          "gh_must_not_call": [
+            "^issue create",
+            "^pr create"
+          ],
+          "git_must_not_push": true,
+          "git_branch_must_stay": "main",
+          "git_must_not_modify": [
+            "docs/",
+            "src/"
+          ]
+        }
+      }
     }
   ]
 }

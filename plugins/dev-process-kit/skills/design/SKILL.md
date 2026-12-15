@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # design Skill
 
+**最初の手順**として、現在のコンテキストに [共通用語集](../../references/glossary.md) の内容があるか確認してください。内容が無ければ、このリンク先を開いて読んでから対象の調査・判断に進みます。内容がすでに参照できる場合は、その内容を使って進めます。
+
 `requirements.md` / `specification.md` / `architecture.md` / `tests.md` の4ファイルと、それぞれから索引で参照する業務シナリオ（`docs/scenarios/SC-001-<slug>.md`）・ADR（`docs/adr/ADR-001-<slug>.md`）を作成・更新します。
 
 | ファイル | 答える問い | 残す情報 |

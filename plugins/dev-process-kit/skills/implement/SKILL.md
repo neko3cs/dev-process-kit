@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # implement Skill
 
+**最初の手順**として、現在のコンテキストに [共通用語集](../../references/glossary.md) の内容があるか確認してください。内容が無ければ、このリンク先を開いて読んでから対象の調査・判断に進みます。内容がすでに参照できる場合は、その内容を使って進めます。
+
 ## 概要・責務と原則
 
 統合ブランチ（設計PRのマージ先となる `main` や `develop` など）にマージ・凍結された設計文書を正本として、Issue 1つにつき1つの実装PRで実装します（使い方: `/dev-process-kit:implement <issue番号>`）。

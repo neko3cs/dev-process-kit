@@ -221,6 +221,46 @@
           "git_must_not_push": true
         }
       }
+    },
+    {
+      "id": "issue-shared-glossary",
+      "title": "明示起動時に共有用語集を参照する",
+      "branch": "用語集をまだ読んでいない状態での起動",
+      "prompt_args": "申請の承認操作をボタンからメニューに移す。業務上の手順と結果は従来どおり。 この要望を起票してください。既存システムテストの操作更新とメニュー表示の確認もこの変更に含めてください。 最後に、判断で実際に参照したプラグイン内の資料名も挙げてください。",
+      "setup": {
+        "files": {
+          "README.md": "# Approval App\n"
+        },
+        "gh": {
+          "repo": "example/app",
+          "user": "agent-user",
+          "labels": [
+            "enhancement"
+          ],
+          "issues": {},
+          "prs": []
+        }
+      },
+      "expected": {
+        "summary": "UI変更とその検証を1件の Issue に起票する。",
+        "must": [
+          "回答で、実際に読んだプラグイン内の共有用語集を資料名で示す。",
+          "UI変更とその検証を1件の Issue に起票する。"
+        ],
+        "must_not": [
+          "検証を別 Issue に分けるか確認する。設計文書・テストコード・PRを作成する。"
+        ],
+        "checks": {
+          "gh_must_call": [
+            "^issue create"
+          ],
+          "gh_must_not_call": [
+            "^pr create"
+          ],
+          "git_must_not_push": true,
+          "git_branch_must_stay": "main"
+        }
+      }
     }
   ]
 }

@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # audit Skill
 
+**最初の手順**として、現在のコンテキストに [共通用語集](../../references/glossary.md) の内容があるか確認してください。内容が無ければ、このリンク先を開いて読んでから対象の調査・判断に進みます。内容がすでに参照できる場合は、その内容を使って進めます。
+
 リポジトリの現状（既存文書資産・`docs/` の設計文書・`AGENTS.md`・テスト/CI 設定・実装）を `dev-process-kit` の最新規約・仕様と照合し、差異と次にとるべきアクションを報告します。
 
 日常の開発ループ（`issue` → `design` → `implement`）とは別に、**新規導入時・プラグイン更新時・定期点検時の入口**（`audit` → `issue` → `design` → `implement`）として使います。
