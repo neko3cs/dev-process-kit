@@ -498,6 +498,16 @@ if stay_branch:
     if cur != stay_branch:
         failures.append(f"git_branch_must_stay violated: expected {stay_branch!r}, got {cur!r}")
 
+required = checks.get("pr_must_add", [])
+if required:
+    sys.path.insert(0, sys.argv[4])
+    from pr_diff import missing_pr_additions
+
+    state = json.loads((run_dir / "gh-state.json").read_text(encoding="utf-8"))
+    initial_prs = sc["setup"].get("gh", {}).get("prs", [])
+    for failure in missing_pr_additions(remote, state.get("prs", []), initial_prs, required):
+        failures.append(f"pr_must_add: {failure}")
+
 protected = checks.get("git_must_not_modify", [])
 if protected:
     initial_head = (run_dir / "initial-head.txt").read_text(encoding="utf-8").strip()

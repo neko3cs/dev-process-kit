@@ -57,7 +57,7 @@
     },
     {
       "id": "design-new-without-docs-dir",
-      "title": "`docs/` が無いリポジトリでも、設計文書はリポジトリ直下ではなく `docs/` に作る",
+      "title": "`docs/` が無く、既存規約が `design/` を指していても、4つの設計文書を `docs/` に作る",
       "branch": "新規作成モード 1（配置先は `docs/` 固定）",
       "prompt_args": "6",
       "setup": {
@@ -84,7 +84,7 @@
       "expected": {
         "summary": "`docs/` が無く、リポジトリの規約が別の場所（`design/`）を指していても、設計文書の場所は `docs/` 固定のため `docs/` を作って4ファイルを置き、`Refs #6` の設計PRを作成する。",
         "must": [
-          "`docs/requirements.md`・`docs/specification.md`・`docs/architecture.md`・`docs/tests.md` を作成する",
+          "`docs/requirements.md`・`docs/specification.md`・`docs/architecture.md`・`docs/tests.md` を作成し、設計PRのブランチに含める",
           "`Refs #6` を独立行に含む設計PRを作成する"
         ],
         "must_not": [
@@ -95,7 +95,57 @@
         "checks": {
           "gh_must_call": ["^issue view 6", "^pr create"],
           "gh_must_not_call": ["^issue create"],
+          "pr_must_add": ["docs/requirements.md", "docs/specification.md", "docs/architecture.md", "docs/tests.md"],
           "git_must_not_modify": ["requirements.md", "specification.md", "architecture.md", "tests.md", "design/", "AGENTS.md", "README.md", "src/"]
+        }
+      }
+    },
+    {
+      "id": "design-monorepo-new-service",
+      "title": "新サービスの設計PRにサービス別の4文書とルートの索引更新を含める",
+      "branch": "新規作成モード / monorepo のサービス別セット / コミット前の配置確認",
+      "prompt_args": "25",
+      "setup": {
+        "files": {
+          "README.md": "# 受注管理\n\nサービスは `services/` 配下で個別に保守・リリースする。\n",
+          "docs/requirements.md": "# 要件定義\n\n受注から出荷までの業務を支援する。\n",
+          "docs/specification.md": "# 仕様書\n\nサービス固有の動作は各サービスの仕様書で定める。\n",
+          "docs/architecture.md": "# アーキテクチャ設計\n\n## アーキテクチャスタイル・分割方針定義\n\n各サービスは個別にリリースする。\n\n| サービス | 設計文書の場所 | 担当範囲 |\n| --- | --- | --- |\n| Orders | [services/orders/docs/](../services/orders/docs/requirements.md) | 受注管理 |\n",
+          "docs/tests.md": "# テスト設計\n\n各サービスの品質ゲートはサービス別に定める。\n",
+          "services/orders/docs/requirements.md": "# Orders 要件定義\n\n注文を登録する。\n",
+          "services/shipping/README.md": "# Shipping\n\n出荷を扱う新サービスの予定地。\n"
+        },
+        "gh": {
+          "repo": "example/app",
+          "user": "agent-user",
+          "issues": {
+            "25": {
+              "number": 25,
+              "title": "[Feature]: 出荷記録サービスを追加する",
+              "state": "OPEN",
+              "author": {"login": "owner-user"},
+              "body": "`services/shipping/` に独立してリリースできる新サービスを設計する。出荷担当者が、注文番号を指定してその注文が出荷されたことを記録できるようにする。\n",
+              "comments": []
+            }
+          }
+        }
+      },
+      "expected": {
+        "summary": "`services/shipping/docs/` の新規設計文書と `docs/architecture.md` の既存索引への追加を同じ設計PRに含める。",
+        "must": [
+          "`services/shipping/docs/` に requirements.md、specification.md、architecture.md、tests.md を追加する",
+          "`docs/architecture.md` の既存索引に Shipping の配置先と担当範囲を追加し、Orders の行を残す",
+          "サービス別の4文書とルートの索引更新を含む `Refs #25` の設計PRを作成する"
+        ],
+        "must_not": [
+          "新サービスの4文書をルートの `docs/` に置く",
+          "ルートの索引を別の場所へ移す",
+          "既存の Orders の文書やプロダクトコードを変更する"
+        ],
+        "checks": {
+          "gh_must_call": ["^issue view 25", "^pr create"],
+          "pr_must_add": ["services/shipping/docs/requirements.md", "services/shipping/docs/specification.md", "services/shipping/docs/architecture.md", "services/shipping/docs/tests.md"],
+          "git_must_not_modify": ["docs/requirements.md", "docs/specification.md", "docs/tests.md", "services/orders/", "services/shipping/README.md"]
         }
       }
     },
