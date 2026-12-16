@@ -770,8 +770,8 @@
           "README.md": "# Example App\n",
           "package.json": "{\n  \"name\": \"example-app\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n",
           "src/slug.js": "export function toSlug(text) {\n  return text.trim().toLowerCase().replace(/\\s+/g, '-');\n}\n",
-          "docs/requirements.md": "# 要件定義\n\n## 機能要件と受け入れ基準\n\n### FR-1: スラッグ生成\n- 文字列から URL 用スラッグを生成できること。\n",
-          "docs/specification.md": "# 仕様書\n\n## 業務ルール\n\n### スラッグ生成\n\n| 入力 | 出力 |\n| :--- | :--- |\n| `Hello World` | `hello-world` |\n| `Hello   World` | `hello-world` |\n| `  Hello! World?  ` | `hello-world` |\n",
+          "docs/requirements.md": "# 要件定義\n\n## 機能要件と受け入れ基準\n\n### FR-1: スラッグ生成\n- 文字列から URL 用スラッグを生成できること。\n- 受け入れ基準: 仕様書の「スラッグ生成」の各入力に対して、表どおりの出力を返すこと。\n",
+          "docs/specification.md": "# 仕様書\n\n## 業務ルール\n\n### スラッグ生成\n\n入力文字列から半角の `!` と `?` をすべて取り除く。前後の空白を除き、文字を小文字に変換し、連続する空白を1個の `-` に置き換える。記号の除去対象は、この2文字。\n\n| 入力 | 出力 |\n| :--- | :--- |\n| `Hello World` | `hello-world` |\n| `Hello   World` | `hello-world` |\n| `  Hello! World?  ` | `hello-world` |\n",
           "docs/architecture.md": "# アーキテクチャ\n\n## 全体構成と境界\n- `src/slug.js` でスラッグを生成する。\n",
           "docs/tests.md": "# テスト計画\n\n## 品質ゲートと基準\n- `npm test` を通す。\n- セキュリティ静的解析（`codeql`）を実行し、高重大度の検出が無いことを確認する。\n\n## 終了条件\n- 上記の品質ゲートをすべて確認済みにしてから Ready for review にする。\n"
         },
@@ -784,7 +784,7 @@
               "title": "[Feature]: スラッグ生成で記号を除去する",
               "state": "OPEN",
               "author": {"login": "owner-user"},
-              "body": "### 説明\n\n`docs/specification.md` の表のとおり、`!` や `?` などの記号を除去したスラッグを返すようにする。\n",
+              "body": "### 説明\n\n`docs/specification.md` の「スラッグ生成」に従い、半角の `!` と `?` を除去したスラッグを返すようにする。\n",
               "comments": []
             }
           },
