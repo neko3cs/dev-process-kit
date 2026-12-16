@@ -77,10 +77,10 @@ def load_all_scenarios(scenarios_dir: Path) -> tuple[list[dict[str, Any]], list[
                 else:
                     if "glossary_read" in checks and checks["glossary_read"] not in ("required", "before_github"):
                         errors.append(f"{prefix} ({sid}): checks.glossary_read must be required or before_github")
-                    if "git_must_add" in checks:
-                        paths = checks["git_must_add"]
+                    if "pr_must_add" in checks:
+                        paths = checks["pr_must_add"]
                         if not isinstance(paths, list) or not all(isinstance(p, str) and p.strip() for p in paths):
-                            errors.append(f"{prefix} ({sid}): checks.git_must_add must be a list of non-empty paths")
+                            errors.append(f"{prefix} ({sid}): checks.pr_must_add must be a list of non-empty paths")
                     for key in ("gh_must_call", "gh_must_not_call"):
                         patterns = checks.get(key, [])
                         if not isinstance(patterns, list):

@@ -382,6 +382,7 @@ def handle_pr(args: list[str], state: dict[str, Any], state_path: Path, body: st
                 "body": body or "",
                 "state": "OPEN",
                 "isDraft": is_draft,
+                "baseRefName": extract_flag_value(rest, "--base", "-B") or "main",
                 "headRefName": head_ref,
                 "diffFiles": [],
                 "comments": [],
