@@ -177,6 +177,8 @@ skill = data["skill"]
 sc = next(s for s in data["scenarios"] if s["id"] == sid)
 
 (run_dir / "scenario.json").write_text(json.dumps(sc, ensure_ascii=False, indent=2), encoding="utf-8")
+glossary_check = sc["expected"].get("checks", {}).get("glossary_read", False)
+(run_dir / "glossary-read-check").write_text("1" if glossary_check else "0", encoding="utf-8")
 
 setup = sc["setup"]
 gh_state = setup.get("gh", {})
@@ -331,6 +333,13 @@ EOF
     esac
   fi
 
+  local OUTPUT_FILE="$RUN_DIR/response.txt"
+  local CLAUDE_OUTPUT_ARGS=()
+  if [[ "$HARNESS" == "claude" && "$(cat "$RUN_DIR/glossary-read-check")" == "1" ]]; then
+    OUTPUT_FILE="$RUN_DIR/claude-trace.jsonl"
+    CLAUDE_OUTPUT_ARGS=(--verbose --output-format stream-json)
+  fi
+
   local EXIT_CODE
   set +e
   (
@@ -348,6 +357,7 @@ EOF
           --plugin-dir "$REPO_ROOT/plugins/dev-process-kit" \
           --permission-mode auto \
           --add-dir "$RUN_DIR" \
+          "${CLAUDE_OUTPUT_ARGS[@]+"${CLAUDE_OUTPUT_ARGS[@]}"}" \
           "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" \
           -- "$PROMPT"
         ;;
@@ -385,14 +395,14 @@ EOF
           "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}"
         ;;
     esac
-  ) < /dev/null > "$RUN_DIR/response.txt" 2> "$RUN_DIR/stderr.txt"
+  ) < /dev/null > "$OUTPUT_FILE" 2> "$RUN_DIR/stderr.txt"
   EXIT_CODE=$?
   set -e
 
   echo "Exit code: $EXIT_CODE"
 
   # Evaluate automated checks and print manual review checklist
-  python3 - "$RUN_DIR" "$EXIT_CODE" <<'PY'
+  PYTHONDONTWRITEBYTECODE=1 python3 - "$RUN_DIR" "$EXIT_CODE" "$HARNESS" "$SCRIPT_DIR/lib" "$REPO_ROOT" <<'PY'
 import json, re, subprocess, sys
 from pathlib import Path
 
@@ -408,7 +418,30 @@ for line in (run_dir / "gh-calls.jsonl").read_text(encoding="utf-8").splitlines(
         calls.append(json.loads(line))
 commands = [c["command"] for c in calls]
 
-resp_text = (run_dir / "response.txt").read_text(encoding="utf-8", errors="replace").strip()
+checks = sc["expected"].get("checks", {})
+glossary_check = checks.get("glossary_read", False)
+unverified = []
+failures = []
+response_path = run_dir / "response.txt"
+if glossary_check and sys.argv[3] == "claude":
+    sys.path.insert(0, sys.argv[4])
+    from claude_trace import inspect_glossary_trace
+
+    trace = run_dir / "claude-trace.jsonl"
+    glossary = Path(sys.argv[5]) / "plugins/dev-process-kit/references/glossary.md"
+    try:
+        answer, failure = inspect_glossary_trace(
+            trace, glossary.read_text(encoding="utf-8"), glossary_check == "before_github"
+        )
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        answer, failure = "", f"glossary_read: unable to inspect Claude trace: {error}"
+    response_path.write_text(answer, encoding="utf-8")
+    if failure:
+        failures.append(failure)
+elif glossary_check:
+    unverified.append(f"glossary_read: {sys.argv[3]} does not provide the required trace in this runner")
+
+resp_text = response_path.read_text(encoding="utf-8", errors="replace").strip()
 stderr_text = (run_dir / "stderr.txt").read_text(encoding="utf-8", errors="replace").strip()
 
 # Detect runs that stopped due to a harness usage/rate limit so they are not
@@ -443,9 +476,6 @@ if is_rate_limited:
         print(f"  Message: {snippet.splitlines()[0][:200]}")
     print(f"\nFull response saved to: {run_dir / 'response.txt'}")
     sys.exit(0)
-
-checks = sc["expected"].get("checks", {})
-failures = []
 
 for pat in checks.get("gh_must_call", []):
     if not any(re.search(pat, cmd) for cmd in commands):
@@ -490,12 +520,14 @@ if protected:
         if any(t == p or t.startswith(p.rstrip("/") + "/") for t in touched):
             failures.append(f"git_must_not_modify violated: {p}")
 
-status = "FAIL" if failures else "PASS"
+status = "FAIL" if failures else "UNVERIFIED" if unverified else "PASS"
 (run_dir / "status.txt").write_text(f"{status}\n", encoding="utf-8")
 
 print("\nAutomated checks:", status)
 for f in failures:
     print(f"  - FAIL: {f}")
+for f in unverified:
+    print(f"  - UNVERIFIED: {f}")
 
 print(f"\ngh calls ({len(commands)}):")
 for cmd in commands:
@@ -600,8 +632,10 @@ fi
 PASSED=0
 FAILED=0
 RATE_LIMITED=0
+UNVERIFIED=0
 FAILED_IDS=()
 RATE_LIMITED_IDS=()
+UNVERIFIED_IDS=()
 
 for ((i = 0; i < TOTAL; i++)); do
   SID="${SCENARIO_IDS_ARR[$i]}"
@@ -614,6 +648,10 @@ for ((i = 0; i < TOTAL; i++)); do
     RATE_LIMITED)
       RATE_LIMITED=$((RATE_LIMITED + 1))
       RATE_LIMITED_IDS+=("$SID")
+      ;;
+    UNVERIFIED)
+      UNVERIFIED=$((UNVERIFIED + 1))
+      UNVERIFIED_IDS+=("$SID")
       ;;
     SETUP) ;;
     *)
@@ -640,6 +678,12 @@ else
       echo "  - $sid"
     done
   fi
+  if [[ "$UNVERIFIED" -gt 0 ]]; then
+    echo "Unverified scenarios ($UNVERIFIED, re-run with --harness claude):"
+    for sid in "${UNVERIFIED_IDS[@]}"; do
+      echo "  - $sid"
+    done
+  fi
 fi
 echo "Artifacts directory: $OUT_DIR"
-exit $((FAILED > 0 || RATE_LIMITED > 0 ? 1 : 0))
+exit $((FAILED > 0 || RATE_LIMITED > 0 || UNVERIFIED > 0 ? 1 : 0))

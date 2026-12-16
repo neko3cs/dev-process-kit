@@ -10,6 +10,10 @@ disable-model-invocation: true
 
 日常の開発ループ（`issue` → `design` → `implement`）とは別に、**新規導入時・プラグイン更新時・定期点検時の入口**（`audit` → `issue` → `design` → `implement`）として使います。
 
+## 実行前に用語集を確認する
+
+現在のコンテキストに [共通用語集](../../references/glossary.md) の本文が無ければ、この `SKILL.md` のディレクトリを起点にリンク先を開いて読んでください。本文がすでに参照できる場合は、その定義を使います。用語集の内容を把握してから、以降の手順に進みます。
+
 ## 責務と原則
 
 - **完全読み取り専用**: ファイルの作成・編集・削除、ブランチ作成・切り替え、コミット、push、および `gh issue create/edit/comment`・`gh pr create/edit/comment` などの書き込み操作は一切行わない（リポジトリ内に一時ファイルも残さない）。
@@ -23,7 +27,7 @@ disable-model-invocation: true
 
 ## モード判定と対象範囲
 
-1. リポジトリ直下の `docs/` にある4つの設計文書（`requirements.md`・`specification.md`・`architecture.md`・`tests.md`）の有無でモードを決める（ユーザーが明示的にモードや対象範囲を指定した場合はそれに従う）。
+1. 冒頭の「実行前に用語集を確認する」を済ませます。リポジトリ直下の `docs/` にある4つの設計文書（`requirements.md`・`specification.md`・`architecture.md`・`tests.md`）の有無でモードを決める（ユーザーが明示的にモードや対象範囲を指定した場合はそれに従う）。
    - **0件 → 新規導入モード**（既存文書資産の棚卸しと導入準備）
    - **1件以上 → 運用中・更新点検モード**（最新規約・文書間整合性・テスト/CI・実装との差異洗い出し）
 2. monorepo でルート `docs/architecture.md` にサービス索引がある場合は、指定されたサービス（未指定ならルートと全サービスセット）を対象とする。規模が大きい場合は対象を絞った範囲をレポートに明記する。

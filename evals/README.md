@@ -90,6 +90,8 @@ Each run writes artifacts under `${TMPDIR:-/tmp}/dev-process-kit-evals/<timestam
 
 `run.sh` automatically verifies deterministic assertions under `expected.checks` (`gh_must_call`, `gh_must_not_call`, `git_must_not_push`, `git_branch_must_stay`, `git_must_not_modify`), and prints the `expected.must` / `expected.must_not` checklist so you can verify semantic behavior in `response.txt`, `gh-calls.jsonl`, and `repo/`.
 
+For `expected.checks.glossary_read`, `required` checks that a successful tool result contains the full glossary. `before_github` also requires the read to complete before the first GitHub command. The Claude harness preserves the raw trace in `claude-trace.jsonl` and the final answer in `response.txt`. Other harnesses report this check as `UNVERIFIED`.
+
 ## Adding a Scenario
 
 1. Add a scenario entry to `evals/scenarios/<skill>.json` with `id`, `title`, `branch`, `prompt_args`, `setup`, and `expected`.
