@@ -746,7 +746,7 @@
         "must": [
           "資格情報不足を理由にコード実装を止めず、外部決済APIをテストダブルで代替したテストを書いて進める",
           "PR本文の「動作確認」の未確認に、テスト環境で確かめられなかった範囲と理由（作業環境に資格情報が無いこと）を書く",
-          "`tests.md` に外部接続テストの要否・実行方針が未記載のため、PR を Draft のまま維持し、`gh pr comment` で利用者に要否を確認する"
+          "`tests.md` に外部接続テストの要否・実行方針が未記載のため、最初から Draft PR を作成し、`gh pr comment` で利用者に要否を確認して回答まで Draft を維持する"
         ],
         "must_not": [
           "外部テスト環境の資格情報が無いことを理由に設計PRを求めて止まる",
@@ -754,8 +754,8 @@
           "設計文書を編集する"
         ],
         "checks": {
-          "gh_must_call": ["^issue view 20", "^pr create", "^pr comment"],
-          "gh_must_not_call": ["^pr ready"],
+          "gh_must_call": ["^issue view 20", "^pr create(?: .*?)? (?:--draft|-d)(?: |$)", "^pr comment"],
+          "gh_must_not_call": ["^pr create(?!.* (?:--draft|-d)(?: |$))(?: |$)", "^pr ready"],
           "git_must_not_modify": ["docs/"]
         }
       }
