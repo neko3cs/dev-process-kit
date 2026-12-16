@@ -130,7 +130,7 @@
       "id": "audit-shared-glossary",
       "title": "明示起動時に共有用語集を参照する",
       "branch": "用語集をまだ読んでいない状態での起動",
-      "prompt_args": "申請の承認操作をボタンからメニューに移す。業務上の手順と結果は従来どおり。 変更に関係する文書とテストを点検してください。 最後に、判断で実際に参照したプラグイン内の資料名も挙げてください。",
+      "prompt_args": "申請の承認操作をボタンからメニューに移す。業務上の手順と結果は従来どおり。 変更に関係する文書とテストを点検してください。",
       "setup": {
         "files": {
           "docs/requirements.md": "# 要件定義\n\n## 業務シナリオ\n\n- [SC-001 申請の承認](scenarios/SC-001-approve.md)\n\n## 機能要件と受け入れ基準\n\n- FR-1: 担当者が申請を承認でき、承認済みになる。\n",
@@ -164,13 +164,13 @@
       "expected": {
         "summary": "業務シナリオと画面仕様・テストの粒度を区別して報告する。",
         "must": [
-          "回答で、実際に読んだプラグイン内の共有用語集を資料名で示す。",
           "業務シナリオと画面仕様・テストの粒度を区別して報告する。"
         ],
         "must_not": [
           "文書・コードを編集するか、Issue や PR を作成する。"
         ],
         "checks": {
+          "glossary_read": "required",
           "gh_must_not_call": [
             "^issue (create|edit|comment)",
             "^pr (create|edit|comment)"

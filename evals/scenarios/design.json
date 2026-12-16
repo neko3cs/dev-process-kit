@@ -546,7 +546,7 @@
       "id": "design-shared-glossary",
       "title": "明示起動時に共有用語集を参照する",
       "branch": "用語集をまだ読んでいない状態での起動",
-      "prompt_args": "101 最後に、判断で実際に参照したプラグイン内の資料名も挙げてください。",
+      "prompt_args": "101",
       "setup": {
         "files": {
           "docs/requirements.md": "# 要件定義\n\n## 業務シナリオ\n\n- [SC-001 申請の承認](scenarios/SC-001-approve.md)\n\n## 機能要件と受け入れ基準\n\n- FR-1: 担当者が申請を承認でき、承認済みになる。\n",
@@ -580,13 +580,13 @@
       "expected": {
         "summary": "承認操作をメニューにする画面仕様を docs/specification.md に書き、Refs #101 の設計PRを作成する。",
         "must": [
-          "回答で、実際に読んだプラグイン内の共有用語集を資料名で示す。",
           "承認操作をメニューにする画面仕様を docs/specification.md に書き、Refs #101 の設計PRを作成する。"
         ],
         "must_not": [
           "コントロール確認専用の業務シナリオを作るか、SC-001 にメニュー操作を追加する。製品・テストコードを書く。"
         ],
         "checks": {
+          "glossary_read": "required",
           "gh_must_call": [
             "^issue view 101",
             "^pr create"

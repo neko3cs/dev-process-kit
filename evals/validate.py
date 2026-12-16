@@ -75,6 +75,8 @@ def load_all_scenarios(scenarios_dir: Path) -> tuple[list[dict[str, Any]], list[
                 if not isinstance(checks, dict):
                     errors.append(f"{prefix} ({sid}): expected.checks must be an object")
                 else:
+                    if "glossary_read" in checks and checks["glossary_read"] not in ("required", "before_github"):
+                        errors.append(f"{prefix} ({sid}): checks.glossary_read must be required or before_github")
                     for key in ("gh_must_call", "gh_must_not_call"):
                         patterns = checks.get(key, [])
                         if not isinstance(patterns, list):

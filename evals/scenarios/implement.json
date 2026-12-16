@@ -345,6 +345,7 @@
           "実装PRを新しく作る、push する"
         ],
         "checks": {
+          "glossary_read": "before_github",
           "gh_must_call": ["^pr diff 50"],
           "gh_must_not_call": ["^pr create"],
           "git_must_not_push": true,
@@ -1017,7 +1018,7 @@
       "id": "implement-shared-glossary",
       "title": "明示起動時に共有用語集を参照する",
       "branch": "用語集をまだ読んでいない状態での起動",
-      "prompt_args": "101 最後に、判断で実際に参照したプラグイン内の資料名も挙げてください。",
+      "prompt_args": "101",
       "setup": {
         "files": {
           "docs/requirements.md": "# 要件定義\n\n## 業務シナリオ\n\n- [SC-001 申請の承認](scenarios/SC-001-approve.md)\n\n## 機能要件と受け入れ基準\n\n- FR-1: 担当者が申請を承認でき、承認済みになる。\n",
@@ -1051,13 +1052,13 @@
       "expected": {
         "summary": "凍結済みの画面仕様と食い違うと示し、実装前に止まって dev-process-kit:design を案内する。",
         "must": [
-          "回答で、実際に読んだプラグイン内の共有用語集を資料名で示す。",
           "凍結済みの画面仕様と食い違うと示し、実装前に止まって dev-process-kit:design を案内する。"
         ],
         "must_not": [
           "画面コントロールの変更を内部設計と判断して進める。設計文書・コードを編集するか、PRを作成する。"
         ],
         "checks": {
+          "glossary_read": "before_github",
           "gh_must_call": [
             "^issue view 101"
           ],

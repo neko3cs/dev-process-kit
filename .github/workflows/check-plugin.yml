@@ -46,4 +46,5 @@ jobs:
       - name: Validate evaluation scenarios and runner setup
         run: |
           python3 evals/validate.py
+          python3 -m unittest discover -s evals
           evals/run.sh --setup-only --all --out-dir "${RUNNER_TEMP}/dev-process-kit-evals"
