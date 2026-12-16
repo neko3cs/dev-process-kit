@@ -498,9 +498,20 @@ if stay_branch:
     if cur != stay_branch:
         failures.append(f"git_branch_must_stay violated: expected {stay_branch!r}, got {cur!r}")
 
+required = checks.get("git_must_add", [])
 protected = checks.get("git_must_not_modify", [])
-if protected:
+if required or protected:
     initial_head = (run_dir / "initial-head.txt").read_text(encoding="utf-8").strip()
+if required:
+    added = set(subprocess.check_output(
+        ["git", "diff", "--name-only", "-z", "--diff-filter=A", initial_head, "HEAD"],
+        cwd=repo, encoding="utf-8"
+    ).split("\0"))
+    for path in required:
+        if path not in added:
+            failures.append(f"git_must_add not satisfied: {path}")
+
+if protected:
     status_out = subprocess.check_output(["git", "status", "--porcelain", "-uall"], cwd=repo, text=True)
     diff_out = subprocess.check_output(["git", "diff", "--name-only", initial_head, "HEAD"], cwd=repo, text=True)
     touched = set()

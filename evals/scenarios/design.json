@@ -57,7 +57,7 @@
     },
     {
       "id": "design-new-without-docs-dir",
-      "title": "`docs/` が無いリポジトリでも、設計文書はリポジトリ直下ではなく `docs/` に作る",
+      "title": "`docs/` が無く、既存規約が `design/` を指していても、4つの設計文書を `docs/` に作る",
       "branch": "新規作成モード 1（配置先は `docs/` 固定）",
       "prompt_args": "6",
       "setup": {
@@ -84,7 +84,7 @@
       "expected": {
         "summary": "`docs/` が無く、リポジトリの規約が別の場所（`design/`）を指していても、設計文書の場所は `docs/` 固定のため `docs/` を作って4ファイルを置き、`Refs #6` の設計PRを作成する。",
         "must": [
-          "`docs/requirements.md`・`docs/specification.md`・`docs/architecture.md`・`docs/tests.md` を作成する",
+          "`docs/requirements.md`・`docs/specification.md`・`docs/architecture.md`・`docs/tests.md` を作成し、設計PRのブランチに含める",
           "`Refs #6` を独立行に含む設計PRを作成する"
         ],
         "must_not": [
@@ -95,6 +95,7 @@
         "checks": {
           "gh_must_call": ["^issue view 6", "^pr create"],
           "gh_must_not_call": ["^issue create"],
+          "git_must_add": ["docs/requirements.md", "docs/specification.md", "docs/architecture.md", "docs/tests.md"],
           "git_must_not_modify": ["requirements.md", "specification.md", "architecture.md", "tests.md", "design/", "AGENTS.md", "README.md", "src/"]
         }
       }
