@@ -486,6 +486,14 @@ for pat in checks.get("gh_must_not_call", []):
     if matched:
         failures.append(f"gh_must_not_call violated: /{pat}/ matched {matched}")
 
+if checks.get("pr_create_must_be_draft"):
+    sys.path.insert(0, sys.argv[4])
+    from gh_args import pr_create_is_draft
+
+    create_args = [call["args"][2:] for call in calls if call["args"][:2] == ["pr", "create"]]
+    if not create_args or not all(pr_create_is_draft(args) for args in create_args):
+        failures.append("pr_create_must_be_draft violated: expected only Draft PR creation")
+
 if checks.get("git_must_not_push"):
     before = (run_dir / "initial-remote-refs.txt").read_text(encoding="utf-8")
     after = subprocess.check_output(["git", "--git-dir", str(remote), "show-ref"], text=True)

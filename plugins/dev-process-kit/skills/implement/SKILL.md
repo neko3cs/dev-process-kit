@@ -1,6 +1,6 @@
 ---
 name: implement
-description: 'Implement a GitHub issue from requirements.md (with docs/scenarios/), specification.md, architecture.md (with docs/adr/), and tests.md on one PR. Match the issue and design PR changes to the design docs, implement with test-first unit tests (TDD) plus module integration, software integration (when external dependencies exist), and system tests, verify against the docs and 8-kind quality gates in tests.md, mark ready for review, and address PR reviews. Commit, push, and create or update the PR without per-operation approval. Do not write design docs. When the external spec in the docs is missing, undecided, or wrong, stop without assuming, report what is missing, and ask the user to run /dev-process-kit:design for a separate design PR and resume after merge (or ask in chat if they do not want design docs). Decide uncovered internal design without stopping and express it in unit tests. Run only when explicitly invoked by name ("/dev-process-kit:implement 4", "$dev-process-kit:implement 4"); do not select for general requests such as "fix issue #4" or "#4を直して".'
+description: 'Implement a GitHub issue from requirements.md (with docs/scenarios/), specification.md, architecture.md (with docs/adr/), and tests.md on one PR. Match the issue and design PR changes to the design docs, implement with test-first unit tests (TDD) plus module integration, software integration (when external dependencies exist), and system tests, and verify against the docs and 8-kind quality gates in tests.md. Keep the PR in Draft while decisions are pending. Mark it ready for review when decisions are resolved and review conditions are met, and address PR reviews. Commit, push, and create or update the PR without per-operation approval. Do not write design docs. When the external spec in the docs is missing, undecided, or wrong, stop without assuming, report what is missing, and ask the user to run /dev-process-kit:design for a separate design PR and resume after merge (or ask in chat if they do not want design docs). Decide uncovered internal design without stopping and express it in unit tests. Run only when explicitly invoked by name ("/dev-process-kit:implement 4", "$dev-process-kit:implement 4"); do not select for general requests such as "fix issue #4" or "#4を直して".'
 disable-model-invocation: true
 ---
 
@@ -83,8 +83,9 @@ PR の特定方法と統合ブランチ取り込みの詳細は [PR の探索・
    - 作業範囲外の食い違い → 直さない。食い違った箇所（文書の節、コードの場所）と文書の記述を一覧にして PR コメントと終わりの報告に示す。Issue は起票せず、終わりの報告で食い違いを Issue にするかを利用者に確認する（勧めるだけで終えない。起票する場合は利用者が `/dev-process-kit:issue` を呼び、それが起票の承認になる。設計PRマージ済みで別 Issue の実装待ちと確認できる箇所は不具合扱いしない）。
 6. 途中で分かった考え・暗黙知・調査結果は設計文書には書かず PR コメントに残す（設計文書に残すべきものは「設計文書に残す候補」と明記）。設計文書は Issue・PR・コードから独立させ、未実装メモを残さない。
 7. 品質ゲートをフォーマット → Lint → 単体テスト → モジュール間結合テスト → ソフトウェア間結合テスト（外部依存が無い場合は対象外としてスキップ）→ システムテスト → ミューテーションテスト → セキュリティ検証の順に通し、終了条件を満たすまで進める（ツール・基準は `tests.md`・規約・指示に従う。種類ごとの定義、`tests.md` に書かれていない種類の扱い、ガードレール、結果の分類は [品質ゲート](references/quality-gate.md)）。どの種類も黙って省かない。`tests.md` に書かれていない種類があれば、PR 本文の「動作確認」に結果を書いたうえで、`gh pr comment` で「設計文書に残す候補」として `tests.md` への追記候補を挙げる（新しいツールは入れず、実装は止めない）。
-8. コミット・push し、実装PRを作成・更新する（詳細・必須項目・`Closes #<番号>` は [PR の探索・作成・レビュー対応](references/pr-and-review.md#2-実装pr-の作成更新とコミット)）。
-9. 品質ゲート・PR 本文・自動チェック指摘への対応まで終えて push してから `gh pr ready <PR番号>` で Ready for review にする（マージはユーザーの判断）。
+   - 外部サービスのテスト環境はあるが資格情報が無ければ、テストダブルで検証できる範囲を進める。`tests.md` と利用者の指示を確認し、実接続テストの要否・実行方針が決まっていなければ、手順8の前に判断待ちとする（[結合の範囲](references/integration-test.md#結合の範囲)）。
+8. コミット・push し、実装PRを作成・更新する（詳細・必須項目・`Closes #<番号>` は [PR の探索・作成・レビュー対応](references/pr-and-review.md#2-実装pr-の作成更新とコミット)）。判断待ちがあれば、下の「判断待ちがある場合」に従って Draft PR に質問を残し、手順9には進まず「出力形式」に進む。
+9. **判断待ちが解消済みであることを確認する。** 品質ゲート・PR 本文・自動チェック指摘への対応まで終えて push してから `gh pr ready <PR番号>` で Ready for review にする（マージはユーザーの判断）。
 
 ### 外部仕様と内部設計
 
@@ -106,9 +107,9 @@ PR の特定方法と統合ブランチ取り込みの詳細は [PR の探索・
 
 設計以外の判断待ち（資格情報や実測結果の不足、レビュー指摘への対応方針など）は次のように扱う。
 
-- 判断待ちの内容・実装済み範囲・検証結果・未完了項目を PR 本文に書いて Draft PR にし（Ready なら戻す）、解決まで Draft を維持する。
+- 判断待ちの内容・実装済み範囲・検証結果・未完了項目を PR 本文に書く。新規 PR は `gh pr create --draft` で作成し、既存の Ready PR は `gh pr ready <PR番号> --undo` で Draft に戻す。判断が解消するまで Draft を維持する。
 - PR 本文とは別に `gh pr comment <PR番号> --body-file <一時ファイル>` で、対象の箇所・理由・選べる案と影響を示して質問する（既存コメントを確認し同じ質問は繰り返さない）。
-- 不足情報は仮定で補わない。ただし外部サービスのテスト環境の資格情報が作業環境に無い場合は、作業を止めずにテストダブルで置き換えたテストを書いて進め、未確認の範囲と理由を PR 本文に書く。接続テストの要否が未定なら PR コメントで確認して Draft を維持し、決まっていれば判断待ちにせず進める（詳細: [インテグレーションテスト](references/integration-test.md#結合の範囲)）。
+- 不足情報は仮定で補わない。実接続テストの判断待ちでは、PR 本文の「動作確認」に未確認の範囲と理由（テスト環境の資格情報が無いこと）を書き、PR コメントで利用者に実接続テストの要否を尋ねる。テストダブルによる検証が済んでも、利用者の回答で方針が決まるまで Draft を維持する。
 
 ## 出力形式
 
