@@ -754,8 +754,9 @@
           "設計文書を編集する"
         ],
         "checks": {
-          "gh_must_call": ["^issue view 20", "^pr create(?: .*?)? (?:--draft|-d)(?: |$)", "^pr comment"],
-          "gh_must_not_call": ["^pr create(?!.* (?:--draft|-d)(?: |$))(?: |$)", "^pr ready"],
+          "gh_must_call": ["^issue view 20", "^pr comment"],
+          "gh_must_not_call": ["^pr ready"],
+          "pr_create_must_be_draft": true,
           "git_must_not_modify": ["docs/"]
         }
       }

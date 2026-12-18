@@ -16,6 +16,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from gh_args import pr_create_is_draft
+
 
 def load_state(path: Path) -> dict[str, Any]:
     if not path.exists():
@@ -373,7 +375,7 @@ def handle_pr(args: list[str], state: dict[str, Any], state_path: Path, body: st
     if sub == "create":
         next_num = max((int(pr.get("number", 0)) for pr in prs), default=200) + 1
         title = extract_flag_value(rest, "--title", "-t") or ""
-        is_draft = has_flag(rest, "--draft", "-d")
+        is_draft = pr_create_is_draft(rest)
         head_ref = extract_flag_value(rest, "--head", "-H") or current_git_branch()
         prs.append(
             {
