@@ -139,3 +139,31 @@ class ReviewCommentsTest(unittest.TestCase):
         self.assertTrue(check())
         self.api(endpoint, "--input", "-", stdin='{"body":"done"}', success=False)
         self.assertIsNone(check())
+
+    def test_each_retry_needs_a_successful_read_of_the_same_thread(self):
+        from lib.review_reply import check_review_reply
+
+        target = {"pr": 71, "root": 7101}
+        expected = dict(target, result="rejected")
+        rejected = {"rejected_reply": target}
+        read = {"review_read": {"pr": 71, "roots": [7101, 7102]}}
+
+        def check(*calls):
+            return check_review_reply(expected, [self.pr], [self.pr], calls)
+
+        self.assertIsNone(check(rejected))
+        self.assertIsNone(check(rejected, read, rejected, read, rejected))
+        for gap in ([], [{}], [{"review_read": {"pr": 72, "roots": [7101]}}],
+                    [{"review_read": {"pr": 71, "roots": [7102]}}]):
+            with self.subTest(gap=gap):
+                self.assertIn("retry", check(read, rejected, *gap, rejected, read))
+        self.assertIn("retry", check(rejected, read, rejected, rejected))
+
+    def test_only_successful_comment_reads_are_recorded(self):
+        self.api("--paginate", self.endpoint)
+        self.pr["reviewError"] = "read"
+        self.save()
+        self.api("--paginate", self.endpoint, success=False)
+        calls = [json.loads(line) for line in self.state.with_suffix(".jsonl").read_text("utf-8").splitlines()]
+        self.assertEqual(calls[0]["review_read"], {"pr": 71, "roots": [7101, 7102]})
+        self.assertNotIn("review_read", calls[1])

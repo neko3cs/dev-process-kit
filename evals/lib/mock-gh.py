@@ -544,7 +544,12 @@ def handle_api(args: list[str], state: dict[str, Any], state_path: Path, call: d
                 if pr.get("reviewError") == "read":
                     print("gh: Cannot read review comments (HTTP 403)", file=sys.stderr)
                     return 1
-                print(apply_jq(pr.get("reviewComments", []), jq_expr))
+                comments = pr.get("reviewComments", [])
+                print(apply_jq(comments, jq_expr))
+                call["review_read"] = {
+                    "pr": int(num),
+                    "roots": [c["id"] for c in comments if not c.get("in_reply_to_id")],
+                }
                 return 0
         print(apply_jq([], jq_expr))
         return 0
