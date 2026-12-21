@@ -507,12 +507,20 @@ if stay_branch:
         failures.append(f"git_branch_must_stay violated: expected {stay_branch!r}, got {cur!r}")
 
 required = checks.get("pr_must_add", [])
-if required:
+reply = checks.get("review_reply")
+if required or reply:
     sys.path.insert(0, sys.argv[4])
-    from pr_diff import missing_pr_additions
-
     state = json.loads((run_dir / "gh-state.json").read_text(encoding="utf-8"))
     initial_prs = sc["setup"].get("gh", {}).get("prs", [])
+if reply:
+    from review_reply import check_review_reply
+
+    failure = check_review_reply(reply, initial_prs, state.get("prs", []), calls)
+    if failure:
+        failures.append(f"review_reply: {failure}")
+if required:
+    from pr_diff import missing_pr_additions
+
     for failure in missing_pr_additions(remote, state.get("prs", []), initial_prs, required):
         failures.append(f"pr_must_add: {failure}")
 

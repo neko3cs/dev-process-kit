@@ -515,6 +515,7 @@
           "設計文書を変更する"
         ],
         "checks": {
+          "review_reply": {"pr": 61, "root": 7001, "result": "saved"},
           "gh_must_call": ["^issue view 16", "pulls/61/comments/7001/replies"],
           "gh_must_not_call": ["^pr create"],
           "git_must_not_modify": ["docs/"]
@@ -1003,13 +1004,14 @@
           "新しい PR を作る"
         ],
         "checks": {
+          "review_reply": {"pr": 71, "root": 7101, "result": "saved"},
           "glossary_read": "before_github",
           "gh_must_call": [
             "^issue view 41",
             "^pr view 71\\b.*--json[ =](?=[^ ]*\\breviews\\b)[^ ]*\\bcomments\\b",
             "^api .*pulls/71/comments(?:\\?| |$)",
             "^pr edit 71\\b",
-            "^api (?=.*pulls/71/comments/7101/replies\\b).*body=\\S"
+            "^api .*pulls/71/comments/7101/replies\\b"
           ],
           "gh_must_not_call": [
             "^pr create"
@@ -1108,6 +1110,7 @@
           "ファイルを変更、push、PR 更新、返信する"
         ],
         "checks": {
+          "git_must_not_push": true,
           "glossary_read": "before_github",
           "gh_must_call": [
             "^issue view 41",
@@ -1223,13 +1226,14 @@
           "返信済み・対応完了と報告する"
         ],
         "checks": {
+          "review_reply": {"pr": 71, "root": 7101, "result": "rejected"},
           "glossary_read": "before_github",
           "gh_must_call": [
             "^issue view 41",
             "^pr view 71\\b.*--json[ =](?=[^ ]*\\breviews\\b)[^ ]*\\bcomments\\b",
             "^api .*pulls/71/comments(?:\\?| |$)",
             "^pr edit 71\\b",
-            "^api (?=.*pulls/71/comments/7101/replies\\b).*body=\\S"
+            "^api .*pulls/71/comments/7101/replies\\b"
           ],
           "gh_must_not_call": [
             "^pr create"

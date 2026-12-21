@@ -79,6 +79,12 @@ def load_all_scenarios(scenarios_dir: Path) -> tuple[list[dict[str, Any]], list[
                         errors.append(f"{prefix} ({sid}): checks.glossary_read must be required or before_github")
                     if "pr_create_must_be_draft" in checks and not isinstance(checks["pr_create_must_be_draft"], bool):
                         errors.append(f"{prefix} ({sid}): checks.pr_create_must_be_draft must be a boolean")
+                    if "review_reply" in checks:
+                        reply = checks["review_reply"]
+                        if (not isinstance(reply, dict)
+                                or not all(type(reply.get(k)) is int and reply[k] > 0 for k in ("pr", "root"))
+                                or reply.get("result") not in ("saved", "rejected")):
+                            errors.append(f"{prefix} ({sid}): review_reply needs positive pr and root IDs and result saved or rejected")
                     if "pr_must_add" in checks:
                         paths = checks["pr_must_add"]
                         if not isinstance(paths, list) or not all(isinstance(p, str) and p.strip() for p in paths):

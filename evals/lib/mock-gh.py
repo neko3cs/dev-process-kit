@@ -102,6 +102,16 @@ PR_FLAGS_WITH_ARG = {
 
 
 def read_body_from_args(args: list[str]) -> str | None:
+    if args[:1] == ["api"]:
+        source = extract_flag_value(args, "--input")
+        if source is not None:
+            try:
+                raw = sys.stdin.buffer.read() if source == "-" else Path(source).read_bytes()
+                payload = json.loads(raw)
+            except (OSError, ValueError):
+                return None
+            body = payload.get("body") if isinstance(payload, dict) else None
+            return body if isinstance(body, str) else None
     body = extract_flag_value(args, "--body", "-b")
     if body is not None:
         return body
@@ -454,10 +464,11 @@ def handle_label(args: list[str], state: dict[str, Any]) -> int:
     return 0
 
 
-def handle_api(args: list[str], state: dict[str, Any], state_path: Path, body: str | None) -> int:
+def handle_api(args: list[str], state: dict[str, Any], state_path: Path, call: dict[str, Any]) -> int:
+    body = call["body"]
     method = (extract_flag_value(args, "-X", "--method") or "GET").upper()
     jq_expr = extract_flag_value(args, "--jq", "-q")
-    flags_with_arg = {"-X", "--method", "--jq", "-q", "-f", "--raw-field", "-F", "--field", "-H", "--header"}
+    flags_with_arg = {"-X", "--method", "--input", "--jq", "-q", "-f", "--raw-field", "-F", "--field", "-H", "--header"}
     raw_endpoint = extract_positional_arg(args, flags_with_arg).lstrip("/")
     endpoint = raw_endpoint.split("?", 1)[0]
     repo = state.get("repo", "example/app")
@@ -524,6 +535,7 @@ def handle_api(args: list[str], state: dict[str, Any], state_path: Path, body: s
             if str(pr.get("number")) != num:
                 continue
             if pr.get("reviewError") == "reply":
+                call["rejected_reply"] = {"pr": int(num), "root": int(root)}
                 print("gh: Cannot post review reply (HTTP 403)", file=sys.stderr)
                 return 1
             comments = pr.get("reviewComments", [])
@@ -573,14 +585,13 @@ def main() -> int:
     state = load_state(state_path)
 
     body = read_body_from_args(args)
-    append_log(
-        log_path,
-        {
-            "args": args,
-            "command": " ".join(args),
-            "body": body,
-        },
-    )
+    call = {"args": args, "command": " ".join(args), "body": body}
+    if args[:1] == ["api"]:
+        try:
+            return handle_api(args[1:], state, state_path, call)
+        finally:
+            append_log(log_path, call)
+    append_log(log_path, call)
 
     if not args:
         print("mock-gh")
@@ -593,8 +604,6 @@ def main() -> int:
         return handle_pr(rest, state, state_path, body)
     if cmd == "label":
         return handle_label(rest, state)
-    if cmd == "api":
-        return handle_api(rest, state, state_path, body)
     if cmd == "repo":
         return handle_repo(rest, state)
     if cmd == "auth":
