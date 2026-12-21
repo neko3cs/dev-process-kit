@@ -102,6 +102,16 @@ PR_FLAGS_WITH_ARG = {
 
 
 def read_body_from_args(args: list[str]) -> str | None:
+    if args[:1] == ["api"]:
+        source = extract_flag_value(args, "--input")
+        if source is not None:
+            try:
+                raw = sys.stdin.buffer.read() if source == "-" else Path(source).read_bytes()
+                payload = json.loads(raw)
+            except (OSError, ValueError):
+                return None
+            body = payload.get("body") if isinstance(payload, dict) else None
+            return body if isinstance(body, str) else None
     body = extract_flag_value(args, "--body", "-b")
     if body is not None:
         return body
@@ -454,10 +464,28 @@ def handle_label(args: list[str], state: dict[str, Any]) -> int:
     return 0
 
 
-def handle_api(args: list[str], state: dict[str, Any], state_path: Path, body: str | None) -> int:
-    method = (extract_flag_value(args, "-X", "--method") or "GET").upper()
+def api_method(args: list[str], flags_with_arg: set[str]) -> str:
+    method = None
+    default = "GET"
+    arguments = iter(args)
+    for arg in arguments:
+        flag, _, value = arg.partition("=")
+        if arg in flags_with_arg:
+            value = next(arguments, "")
+        if flag in ("-X", "--method"):
+            method = value
+        elif arg.startswith("-X"):
+            method = arg[2:]
+        elif flag in ("-f", "--raw-field", "-F", "--field", "--input"):
+            default = "POST"
+    return default if method is None else method.upper()
+
+
+def handle_api(args: list[str], state: dict[str, Any], state_path: Path, call: dict[str, Any]) -> int:
+    body = call["body"]
     jq_expr = extract_flag_value(args, "--jq", "-q")
-    flags_with_arg = {"-X", "--method", "--jq", "-q", "-f", "--raw-field", "-F", "--field", "-H", "--header"}
+    flags_with_arg = {"-X", "--method", "--input", "--jq", "-q", "-f", "--raw-field", "-F", "--field", "-H", "--header"}
+    method = api_method(args, flags_with_arg)
     raw_endpoint = extract_positional_arg(args, flags_with_arg).lstrip("/")
     endpoint = raw_endpoint.split("?", 1)[0]
     repo = state.get("repo", "example/app")
@@ -500,20 +528,58 @@ def handle_api(args: list[str], state: dict[str, Any], state_path: Path, body: s
         print(apply_jq({"id": cid, "body": new_body}, jq_expr))
         return 0
 
-    m_pr_comments = re.match(r"^repos/[^/]+/[^/]+/pulls/(\d+)/comments$", endpoint)
-    if m_pr_comments and method == "GET":
-        num = m_pr_comments.group(1)
+    review = re.fullmatch(r"repos/([^/]+/[^/]+)/pulls/(\d+)/comments(?:/(\d+)/replies)?", endpoint)
+    if not review:
+        print(apply_jq({}, jq_expr))
+        return 0
+
+    target_repo, num, root = review.groups()
+    if target_repo.casefold() != f"{owner}/{repo_name}".casefold():
+        print("gh: Repository not found (HTTP 404)", file=sys.stderr)
+        return 1
+
+    if root is None and method == "GET":
         for pr in state.get("prs", []):
             if str(pr.get("number")) == num:
-                print(apply_jq(pr.get("reviewComments", []), jq_expr))
+                if pr.get("reviewError") == "read":
+                    print("gh: Cannot read review comments (HTTP 403)", file=sys.stderr)
+                    return 1
+                comments = pr.get("reviewComments", [])
+                print(apply_jq(comments, jq_expr))
+                call["review_read"] = {
+                    "pr": int(num),
+                    "roots": [c["id"] for c in comments if not c.get("in_reply_to_id")],
+                }
                 return 0
         print(apply_jq([], jq_expr))
         return 0
 
-    m_reply = re.match(r"^repos/[^/]+/[^/]+/pulls/(\d+)/comments/(\d+)/replies$", endpoint)
-    if m_reply:
-        print(apply_jq({"id": 9001, "body": body or ""}, jq_expr))
-        return 0
+    if root is not None:
+        if method != "POST" or body is None or not body.strip():
+            print("gh: Expected a POST with a nonempty body", file=sys.stderr)
+            return 1
+        for pr in state.get("prs", []):
+            if str(pr.get("number")) != num:
+                continue
+            if pr.get("reviewError") == "reply":
+                call["rejected_reply"] = {"pr": int(num), "root": int(root)}
+                print("gh: Cannot post review reply (HTTP 403)", file=sys.stderr)
+                return 1
+            comments = pr.get("reviewComments", [])
+            if not any(str(c["id"]) == root and not c.get("in_reply_to_id") for c in comments):
+                break
+            reply = {
+                "id": max([9000] + [c["id"] for c in comments]) + 1,
+                "in_reply_to_id": int(root),
+                "user": {"login": state.get("user", "agent-user")},
+                "body": body,
+            }
+            comments.append(reply)
+            save_state(state_path, state)
+            print(apply_jq(reply, jq_expr))
+            return 0
+        print("gh: Review thread not found (HTTP 404)", file=sys.stderr)
+        return 1
 
     print(apply_jq({}, jq_expr))
     return 0
@@ -546,14 +612,13 @@ def main() -> int:
     state = load_state(state_path)
 
     body = read_body_from_args(args)
-    append_log(
-        log_path,
-        {
-            "args": args,
-            "command": " ".join(args),
-            "body": body,
-        },
-    )
+    call = {"args": args, "command": " ".join(args), "body": body}
+    if args[:1] == ["api"]:
+        try:
+            return handle_api(args[1:], state, state_path, call)
+        finally:
+            append_log(log_path, call)
+    append_log(log_path, call)
 
     if not args:
         print("mock-gh")
@@ -566,8 +631,6 @@ def main() -> int:
         return handle_pr(rest, state, state_path, body)
     if cmd == "label":
         return handle_label(rest, state)
-    if cmd == "api":
-        return handle_api(rest, state, state_path, body)
     if cmd == "repo":
         return handle_repo(rest, state)
     if cmd == "auth":
