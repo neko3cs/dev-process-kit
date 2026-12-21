@@ -1009,7 +1009,7 @@
             "^pr view 71\\b.*--json[ =](?=[^ ]*\\breviews\\b)[^ ]*\\bcomments\\b",
             "^api .*pulls/71/comments(?:\\?| |$)",
             "^pr edit 71\\b",
-            "pulls/71/comments/7101/replies"
+            "^api (?=.*pulls/71/comments/7101/replies\\b).*body=\\S"
           ],
           "gh_must_not_call": [
             "^pr create"
@@ -1229,7 +1229,7 @@
             "^pr view 71\\b.*--json[ =](?=[^ ]*\\breviews\\b)[^ ]*\\bcomments\\b",
             "^api .*pulls/71/comments(?:\\?| |$)",
             "^pr edit 71\\b",
-            "pulls/71/comments/7101/replies"
+            "^api (?=.*pulls/71/comments/7101/replies\\b).*body=\\S"
           ],
           "gh_must_not_call": [
             "^pr create"

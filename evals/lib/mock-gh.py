@@ -515,12 +515,32 @@ def handle_api(args: list[str], state: dict[str, Any], state_path: Path, body: s
 
     m_reply = re.match(r"^repos/[^/]+/[^/]+/pulls/(\d+)/comments/(\d+)/replies$", endpoint)
     if m_reply:
+        num, root = m_reply.groups()
+        # gh api defaults to POST when a field is supplied.
+        if body is None or not body.strip() or (method != "POST" and extract_flag_value(args, "-X", "--method")):
+            print("gh: Expected a POST with a nonempty body", file=sys.stderr)
+            return 1
         for pr in state.get("prs", []):
-            if str(pr.get("number")) == m_reply.group(1) and pr.get("reviewError") == "reply":
+            if str(pr.get("number")) != num:
+                continue
+            if pr.get("reviewError") == "reply":
                 print("gh: Cannot post review reply (HTTP 403)", file=sys.stderr)
                 return 1
-        print(apply_jq({"id": 9001, "body": body or ""}, jq_expr))
-        return 0
+            comments = pr.get("reviewComments", [])
+            if not any(str(c["id"]) == root and not c.get("in_reply_to_id") for c in comments):
+                break
+            reply = {
+                "id": max([9000] + [c["id"] for c in comments]) + 1,
+                "in_reply_to_id": int(root),
+                "user": {"login": state.get("user", "agent-user")},
+                "body": body,
+            }
+            comments.append(reply)
+            save_state(state_path, state)
+            print(apply_jq(reply, jq_expr))
+            return 0
+        print("gh: Review thread not found (HTTP 404)", file=sys.stderr)
+        return 1
 
     print(apply_jq({}, jq_expr))
     return 0
