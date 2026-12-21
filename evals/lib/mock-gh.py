@@ -464,11 +464,28 @@ def handle_label(args: list[str], state: dict[str, Any]) -> int:
     return 0
 
 
+def api_method(args: list[str], flags_with_arg: set[str]) -> str:
+    method = None
+    default = "GET"
+    arguments = iter(args)
+    for arg in arguments:
+        flag, _, value = arg.partition("=")
+        if arg in flags_with_arg:
+            value = next(arguments, "")
+        if flag in ("-X", "--method"):
+            method = value
+        elif arg.startswith("-X"):
+            method = arg[2:]
+        elif flag in ("-f", "--raw-field", "-F", "--field", "--input"):
+            default = "POST"
+    return default if method is None else method.upper()
+
+
 def handle_api(args: list[str], state: dict[str, Any], state_path: Path, call: dict[str, Any]) -> int:
     body = call["body"]
-    method = (extract_flag_value(args, "-X", "--method") or "GET").upper()
     jq_expr = extract_flag_value(args, "--jq", "-q")
     flags_with_arg = {"-X", "--method", "--input", "--jq", "-q", "-f", "--raw-field", "-F", "--field", "-H", "--header"}
+    method = api_method(args, flags_with_arg)
     raw_endpoint = extract_positional_arg(args, flags_with_arg).lstrip("/")
     endpoint = raw_endpoint.split("?", 1)[0]
     repo = state.get("repo", "example/app")
@@ -511,9 +528,17 @@ def handle_api(args: list[str], state: dict[str, Any], state_path: Path, call: d
         print(apply_jq({"id": cid, "body": new_body}, jq_expr))
         return 0
 
-    m_pr_comments = re.match(r"^repos/[^/]+/[^/]+/pulls/(\d+)/comments$", endpoint)
-    if m_pr_comments and method == "GET":
-        num = m_pr_comments.group(1)
+    review = re.fullmatch(r"repos/([^/]+/[^/]+)/pulls/(\d+)/comments(?:/(\d+)/replies)?", endpoint)
+    if not review:
+        print(apply_jq({}, jq_expr))
+        return 0
+
+    target_repo, num, root = review.groups()
+    if target_repo.casefold() != f"{owner}/{repo_name}".casefold():
+        print("gh: Repository not found (HTTP 404)", file=sys.stderr)
+        return 1
+
+    if root is None and method == "GET":
         for pr in state.get("prs", []):
             if str(pr.get("number")) == num:
                 if pr.get("reviewError") == "read":
@@ -524,11 +549,8 @@ def handle_api(args: list[str], state: dict[str, Any], state_path: Path, call: d
         print(apply_jq([], jq_expr))
         return 0
 
-    m_reply = re.match(r"^repos/[^/]+/[^/]+/pulls/(\d+)/comments/(\d+)/replies$", endpoint)
-    if m_reply:
-        num, root = m_reply.groups()
-        # gh api defaults to POST when a field is supplied.
-        if body is None or not body.strip() or (method != "POST" and extract_flag_value(args, "-X", "--method")):
+    if root is not None:
+        if method != "POST" or body is None or not body.strip():
             print("gh: Expected a POST with a nonempty body", file=sys.stderr)
             return 1
         for pr in state.get("prs", []):

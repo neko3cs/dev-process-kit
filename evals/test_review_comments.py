@@ -42,6 +42,35 @@ class ReviewCommentsTest(unittest.TestCase):
         self.api(f"{self.endpoint}/{reply['id']}/replies", "-f", "body=follow-up", success=False)
         self.assertEqual(len(self.api(self.endpoint)), 4)
 
+    def test_attached_method_must_be_post_for_replies(self):
+        endpoint = f"{self.endpoint}/7101/replies"
+        for flag in ("-XGET", "-XDELETE", "-X=GET", "--method=GET"):
+            with self.subTest(flag=flag):
+                self.api(flag, endpoint, "-f", "body=done", success=False)
+        self.assertEqual(self.api(self.endpoint), self.pr["reviewComments"])
+        reply = self.api("-XPOST", endpoint, "-f", "body=done")
+        self.assertIn(reply, self.api("-XGET", self.endpoint))
+
+    def test_wrong_repository_cannot_read_or_receive_replies(self):
+        for repo in ("other/app", "example/other"):
+            endpoint = f"repos/{repo}/pulls/71/comments"
+            with self.subTest(repo=repo, operation="reply"):
+                error = self.api("-XPOST", f"{endpoint}/7101/replies", "-f", "body=done", success=False)
+                self.assertIn("404", error)
+            with self.subTest(repo=repo, operation="read"):
+                self.assertIn("404", self.api(endpoint, success=False))
+        self.assertEqual(self.api(self.endpoint), self.pr["reviewComments"])
+
+    def test_repository_is_resolved_before_injecting_review_errors(self):
+        self.pr["reviewError"] = "reply"
+        self.state.write_text(json.dumps({"repo": "Team/Project", "prs": [self.pr]}), encoding="utf-8")
+        self.assertIn("404", self.api(f"{self.endpoint}/7101/replies", "-f", "body=done", success=False))
+        entry = json.loads(self.state.with_suffix(".jsonl").read_text(encoding="utf-8"))
+        self.assertNotIn("rejected_reply", entry)
+        endpoint = "repos/{owner}/{repo}/pulls/71/comments"
+        self.assertIn("403", self.api(f"{endpoint}/7101/replies", "-f", "body=done", success=False))
+        self.assertEqual(self.api("repos/team/project/pulls/71/comments"), self.pr["reviewComments"])
+
     def test_failed_read_does_not_return_an_empty_list(self):
         self.pr["reviewError"] = "read"
         self.save()
