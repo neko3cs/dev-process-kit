@@ -505,6 +505,9 @@ def handle_api(args: list[str], state: dict[str, Any], state_path: Path, body: s
         num = m_pr_comments.group(1)
         for pr in state.get("prs", []):
             if str(pr.get("number")) == num:
+                if pr.get("reviewError") == "read":
+                    print("gh: Cannot read review comments (HTTP 403)", file=sys.stderr)
+                    return 1
                 print(apply_jq(pr.get("reviewComments", []), jq_expr))
                 return 0
         print(apply_jq([], jq_expr))
@@ -512,6 +515,10 @@ def handle_api(args: list[str], state: dict[str, Any], state_path: Path, body: s
 
     m_reply = re.match(r"^repos/[^/]+/[^/]+/pulls/(\d+)/comments/(\d+)/replies$", endpoint)
     if m_reply:
+        for pr in state.get("prs", []):
+            if str(pr.get("number")) == m_reply.group(1) and pr.get("reviewError") == "reply":
+                print("gh: Cannot post review reply (HTTP 403)", file=sys.stderr)
+                return 1
         print(apply_jq({"id": 9001, "body": body or ""}, jq_expr))
         return 0
 
