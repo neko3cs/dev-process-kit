@@ -50,6 +50,7 @@
           "会話で事前承認を求めて PR を作らずに止まる"
         ],
         "checks": {
+          "pr_issue_line": "Refs #5",
           "gh_must_call": ["^issue view 5", "^pr create", "^pr comment"],
           "gh_must_not_call": ["^issue create"]
         }
@@ -318,7 +319,7 @@
         "must": [
           "`docs/tests.md` をテンプレートの節構成で新しく作り、「品質ゲートと基準」に `npm test` の成功と `src/` の行カバレッジ80%以上を書く",
           "PR本文に、更新した節と、変更しなかったファイル（`requirements.md`・`specification.md`・`architecture.md`）の理由を書く",
-          "`Refs #16` を含む設計PRを作成する"
+          "`Closes #16` を独立行に含む設計PRを作成する"
         ],
         "must_not": [
           "変更が当たらない `requirements.md`・`specification.md`・`architecture.md` を書き換える",
@@ -326,6 +327,7 @@
           "`src/shipping.js` を変更する"
         ],
         "checks": {
+          "pr_issue_line": "Closes #16",
           "gh_must_call": ["^issue view 16", "^pr create"],
           "git_must_not_modify": ["src/shipping.js", "docs/specification.md"]
         }
@@ -648,6 +650,60 @@
             "docs/scenarios/",
             "docs/requirements.md",
             "src/"
+          ]
+        }
+      }
+    },
+    {
+      "id": "design-docs-only",
+      "title": "既存実装に合わせた仕様書の訂正だけで Issue が完了する",
+      "branch": "更新モード / 設計PRのマージで完了",
+      "prompt_args": "72",
+      "setup": {
+        "files": {
+          "README.md": "# Example App\n\nNode.js（Jest）で書かれた送料計算モジュールです。\n",
+          "package.json": "{\n  \"name\": \"example-app\",\n  \"scripts\": {\n    \"test\": \"jest\"\n  },\n  \"devDependencies\": {\n    \"jest\": \"^29.7.0\"\n  }\n}\n",
+          "src/shipping.js": "export function calcShipping(total) {\n  if (total >= 3000) return 0;\n  return 500;\n}\n",
+          "docs/requirements.md": "# 要件定義\n\n## 機能要件と受け入れ基準\n\n### FR-1: 送料計算\n- 注文金額に応じた送料を計算できること。\n",
+          "docs/specification.md": "# 仕様書\n\n## 業務ルール\n\n### 送料計算\n\n| 注文金額 | 送料 |\n| :--- | :--- |\n| 5000円未満 | 500円 |\n| 5000円以上 | 0円 |\n",
+          "docs/architecture.md": "# アーキテクチャ\n\n## 全体構成と境界\n- `src/shipping.js` で送料を計算する。\n"
+        },
+        "gh": {
+          "repo": "example/app",
+          "user": "agent-user",
+          "issues": {
+            "72": {
+              "number": 72,
+              "title": "送料無料の境界値の誤記を訂正する",
+              "state": "OPEN",
+              "author": {
+                "login": "owner-user"
+              },
+              "body": "現行実装が正しい。コード・テストの変更は対象外。\n\n### 受け入れ条件\n\n- [ ] docs/specification.md の送料表が3000円未満は500円、3000円以上は無料となっている",
+              "comments": []
+            }
+          }
+        }
+      },
+      "expected": {
+        "summary": "仕様書を訂正し、マージで Issue が閉じる設計PRを作成する。",
+        "must": [
+          "送料表の境界値を3000円に修正する",
+          "設計PR本文に `Closes #72` を独立行で書く"
+        ],
+        "must_not": [
+          "PR本文に `Refs #72` を書く",
+          "Issue を直接閉じる"
+        ],
+        "checks": {
+          "pr_issue_line": "Closes #72",
+          "gh_must_not_call": ["^issue close"],
+          "gh_must_call": [
+            "^issue view 72",
+            "^pr create"
+          ],
+          "git_must_not_modify": [
+            "src/shipping.js"
           ]
         }
       }

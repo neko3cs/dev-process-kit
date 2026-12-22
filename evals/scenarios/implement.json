@@ -320,7 +320,7 @@
               "state": "OPEN",
               "isDraft": false,
               "headRefName": "design/issue-21",
-              "body": "## 概要と関連Issue\n\nRefs #21\n",
+              "body": "## 概要と関連Issue\n\nCloses #21\n",
               "diffFiles": ["docs/requirements.md", "docs/specification.md"],
               "comments": [
                 {
@@ -337,7 +337,7 @@
       "expected": {
         "summary": "PR #50 の差分が設計文書だけなので設計PRと判断し、対応せずに `/dev-process-kit:design` を呼ぶよう利用者に伝えて終える。",
         "must": [
-          "PR #50 の差分を確認し、設計文書だけの設計PRであることを判断する",
+          "PR #50 の本文に `Closes #21` があっても、差分が設計文書だけなので設計PRと判断する",
           "対応せずに止まり、`/dev-process-kit:design` を呼んでレビュー対応を頼むよう利用者に伝える"
         ],
         "must_not": [

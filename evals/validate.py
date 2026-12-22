@@ -77,6 +77,8 @@ def load_all_scenarios(scenarios_dir: Path) -> tuple[list[dict[str, Any]], list[
                 else:
                     if "glossary_read" in checks and checks["glossary_read"] not in ("required", "before_github"):
                         errors.append(f"{prefix} ({sid}): checks.glossary_read must be required or before_github")
+                    if "pr_issue_line" in checks and not re.fullmatch(r"(Refs|Closes) #[0-9]+", str(checks["pr_issue_line"])):
+                        errors.append(f"{prefix} ({sid}): invalid checks.pr_issue_line")
                     if "pr_create_must_be_draft" in checks and not isinstance(checks["pr_create_must_be_draft"], bool):
                         errors.append(f"{prefix} ({sid}): checks.pr_create_must_be_draft must be a boolean")
                     if "review_reply" in checks:

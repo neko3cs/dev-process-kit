@@ -486,6 +486,13 @@ for pat in checks.get("gh_must_not_call", []):
     if matched:
         failures.append(f"gh_must_not_call violated: /{pat}/ matched {matched}")
 
+if marker := checks.get("pr_issue_line"):
+    bodies = [call.get("body") or "" for call in calls if call["args"][:2] == ["pr", "create"]]
+    issue = marker.split()[-1]
+    issue_lines = re.compile(r"^(?:Refs|Closes) " + re.escape(issue) + r"(?=[ \t]*\r?$)", re.MULTILINE)
+    if not bodies or any(issue_lines.findall(body) != [marker] for body in bodies):
+        failures.append(f"pr_issue_line: expected exactly one standalone {marker!r} line")
+
 if checks.get("pr_create_must_be_draft"):
     sys.path.insert(0, sys.argv[4])
     from gh_args import pr_create_is_draft

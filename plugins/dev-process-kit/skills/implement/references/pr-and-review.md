@@ -8,7 +8,7 @@
 
 | PR | 目印の行（この1行のみ、文中に埋め込まない） |
 | :--- | :--- |
-| 設計PR | `Refs #<番号>` |
+| 設計PR | `Refs #<番号>` または設計文書だけで完了する場合の `Closes #<番号>` |
 | 実装PR | `Closes #<番号>` |
 
 `<状態>` は探す PR に合わせて `open` か `merged` にする。
@@ -19,7 +19,7 @@ gh pr list --state <状態> --search "#<番号> in:body" --limit 100 \
   --jq '.[] | select(.body | test("(?m)^(Refs|Closes) #<番号>\\s*$")) | {number, title, isDraft, headRefName}'
 ```
 
-- 絞り込んだ PR のうち、差分が設計文書だけのものを設計PR、それ以外を実装PRとする（`gh pr diff <PR番号> --name-only`）。目印の行の種類は設計PR/実装PRの見分けに使わない（誤って `Closes` が書かれた設計PRでも差分で見分けるため）。
+- 絞り込んだ PR のうち、差分が設計文書だけのものを設計PR、それ以外を実装PRとする（`gh pr diff <PR番号> --name-only`）。目印の行の種類は設計PR/実装PRの見分けに使わない。
 - 目印の行を持つ PR が無いのに、全文検索の候補に対象 Issue の PR らしいもの（ルール導入前の PR など）がある場合は、本文と差分を読んで確かめてから扱う。
 
 ## 2. 実装PR の作成・更新とコミット
