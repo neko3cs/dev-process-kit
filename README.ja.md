@@ -2,15 +2,43 @@
 
 [English](README.md) | 日本語
 
-Software development process skills for AI coding agents; like a spec-driven-development.
+**AI と仕様を合意してから、1 Issue につき 1 つの PR で実装する。**
 
-AI コーディングエージェント向けの開発プロセス系スキルをまとめたプラグインです。Claude Code・Codex・GitHub Copilot CLI・Antigravity に対応しています。
+dev-process-kit は Claude Code・Codex・GitHub Copilot CLI・Antigravity 向けのプラグインです。レビューの機会を2回に分け、設計 PR で「どう動くべきか」を決め、実装 PR で「実際にそのとおり動くか」を確かめます。
 
-仕様駆動開発（SDD）より広く、要求の起票から受入テストまでのソフトウェア開発プロセスを支援します。日本のウォーターフォール開発を下敷きに、要求を Issue で管理し、設計 PR のマージで要件と仕様を凍結してから実装に入ります。実装中に仕様の問題が見つかれば、上流の設計に戻って直します。
+## クイックスタート
+
+1. [GitHub CLI](https://cli.github.com/) で認証済みの環境で既存の GitHub プロジェクトを開き、[利用するエージェントの導入コマンド](docs/getting-started.ja.md#1-導入する)を実行します。
+2. エージェントで読み取り専用の `dev-process-kit:audit` を呼び出します。Codex では `$dev-process-kit:audit`、Claude Code と GitHub Copilot CLI では `/dev-process-kit:audit` と入力します。Antigravity ではプラグインの `audit` スキルを名前で選びます。
+3. 点検結果と次の作業案を確認します。注文管理アプリのサンプルでは、`doc/api-spec.md` にある送料のルールを `docs/specification.md` に整理する提案が返りました。ファイルや GitHub Issue は変更されません。
+
+次は[最初の要求を Issue に起票](docs/getting-started.ja.md#2-要求を-issue-に起票する)します。各スキルは名前を指定して呼び出したときだけ動きます。
+
+## 開発の流れ
+
+```mermaid
+flowchart TD
+    A["audit · 導入時・更新時・定期点検に利用（任意）"] -.->|作業案| B["issue · 要求を起票"]
+    B --> C["design · 設計 PR を作成"]
+    C --> D["人がレビューしてマージし、仕様を確定"]
+    D --> E["implement · 1 Issue につき 1 つの実装 PR"]
+    E --> F{"人が行う受入テストに合格？"}
+    F -->|合格| G["人がレビューしてマージ"]
+    F -->|実装の不具合| E
+    E -.->|仕様に問題| H["実装を止め、別の設計 PR を作成"]
+    H --> D
+```
+
+## なぜ PR を2つに分けるのか
+
+仕様駆動開発（SDD）と同じく、実装に先立って仕様を文書化します。dev-process-kit では、要求を Issue に記録するところから、仕様を確定するタイミング、業務で使えるかを誰が判断するかまで決めています。
+
+たとえば **「期限切れのタスクを一覧で目立たせたい」** という要求を考えます。設計 PR では「今日が期限のタスクも対象か」「完了済みでも表示するか」を話し合います。「期限が昨日以前で未完了のものだけに印を付ける」と合意してマージすれば、実装とテストの判断基準がそろいます。
+
+実装 PR では、**利用者自身が受入テストを設計し、実施します**。昨日が期限の未完了タスク、今日が期限のタスク、昨日が期限の完了済みタスクを並べ、最初の1件だけに印が付くかを確認します。実装の誤りは同じ PR で直します。仕様に抜けがあれば実装を止め、利用者が `dev-process-kit:design` を呼び出して別の設計 PR を作り、マージ後に実装を再開します。
+
 
 ## スキル
-
-日常の開発は、要求を Issue に記録し、設計文書で要件と仕様を合意してから Issue ごとに1つの PR で実装する3つのスキルで進めます。導入時・プラグイン更新時・定期点検時の入口として、読み取り専用の `audit` スキルも備えています。
 
 | スキル | 役割 |
 | :--- | :--- |
@@ -19,30 +47,11 @@ AI コーディングエージェント向けの開発プロセス系スキル�
 | `design` | Issue を `requirements.md`・`specification.md`・`architecture.md`・`tests.md` の4文書および分離した業務シナリオ（`docs/scenarios/`）・ADR（`docs/adr/`）に設計し、設計 PR を作る |
 | `implement` | マージ済みの設計文書をもとに、Issue 1つにつき1つの実装 PR で実装する |
 
-どの設計文書をどのレベルの検証で確かめるかという対応と、単体テスト・モジュール間結合テスト・ソフトウェア間結合テスト（外部依存がある場合のみ）・システムテストそれぞれの定義（単体テストを実装より先に書くテスト駆動開発（TDD）を含む。受入テストは利用者が考えて実施するため範囲外）、品質ゲートで検討する8種類の検証と順番は、このプラグインが決めます。PR の書式、テストフレームワークやツール、品質ゲートのコマンドや閾値は決めません。リポジトリの規約と利用者の指示に従います。詳しくは [dev-process-kit の思想](docs/philosophy.ja.md) を参照してください。
-
-## 開発の流れ
-
-```mermaid
-flowchart TD
-    Z["導入・更新・点検"] -.->|"/dev-process-kit:audit"| A[要求]
-    A -->|"/dev-process-kit:issue"| B[Issue]
-    B -->|"/dev-process-kit:design"| C[設計PR]
-    C -->|人がレビューしてマージ| D[設計文書<br>要件・仕様の合意と凍結]
-    D -->|"/dev-process-kit:implement"| E[実装PR]
-    E -->|人が受入テスト| G{GO / NO-GO}
-    G -->|GO: 人がレビューしてマージ| F[Issue 完了]
-    G -.->|NO-GO| E
-    E -.->|設計の不足・誤りが見つかった| C
-```
-
-各工程の詳しい進め方は [Getting Started](docs/getting-started.ja.md) を、なぜこの流れなのかは [dev-process-kit の思想](docs/philosophy.ja.md) を参照してください。
+各テストの役割と、品質ゲートで確認する8種類の検証と順序はプラグインが定めます。単体テストは実装より先に書きます。PR の書式、テストツール、検証コマンド、合格基準はリポジトリの規約と利用者の指示に従います。詳しくは [dev-process-kit の思想](docs/philosophy.ja.md)を参照してください。
 
 ## 導入方法
 
-スキルに `dev-process-kit:` 名前空間を付けて使うため、Claude Code・Codex・GitHub Copilot CLI・Antigravity ではプラグインとしての導入を推奨します。ハーネスごとの導入・更新コマンドは [Getting Started](docs/getting-started.ja.md#1-導入する) を参照してください。
-
-その他のハーネスでは、`dev-process-kit:` 名前空間なしのスキルとして直接導入することもできます。
+[エージェント別の導入・更新手順](docs/getting-started.ja.md#1-導入する)では、スキル名に `dev-process-kit:` が付くプラグイン形式を推奨しています。その他の環境では、名前空間なしでスキルを直接導入できます。
 
 ```sh
 npx skills add neko3cs/dev-process-kit
