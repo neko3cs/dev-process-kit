@@ -2,15 +2,43 @@
 
 English | [日本語](README.ja.md)
 
-Software development process skills for AI coding agents; like a spec-driven-development.
+**Agree on what to build with your AI coding agent before it writes code. Keep each implementation PR focused on one Issue.**
 
-dev-process-kit is a plugin that bundles development process skills for AI coding agents, supporting Claude Code, Codex, GitHub Copilot CLI, and Antigravity.
+dev-process-kit is a plugin for Claude Code, Codex, GitHub Copilot CLI, and Antigravity. It gives you two review points. First, agree on the behavior in a design PR. Then check the working software against that agreement in an implementation PR.
 
-It supports a wider part of the software development process than spec-driven development (SDD): from filing a request to acceptance testing. Modeled on the waterfall process used in Japanese software development, it tracks requests as Issues and freezes the requirements and specification when the design PR is merged, before implementation starts. If a problem with the specification turns up during implementation, work goes back upstream to the design to fix it.
+## Quick start
+
+1. Open an existing GitHub project with [GitHub CLI](https://cli.github.com/) authenticated. Follow the [install commands for your agent](docs/getting-started.md#1-install).
+2. In your agent, run the read-only `dev-process-kit:audit` skill. Enter `$dev-process-kit:audit` in Codex or `/dev-process-kit:audit` in Claude Code or GitHub Copilot CLI. In Antigravity, select the plugin’s `audit` skill by name.
+3. Review the findings and suggested next steps. In our sample order app, the audit recommended moving the shipping rule from `doc/api-spec.md` into `docs/specification.md`. The audit leaves files and GitHub Issues untouched.
+
+Ready to [file your first request](docs/getting-started.md#2-file-the-request-as-an-issue)? Each skill runs only when you invoke it by name.
+
+## Development flow
+
+```mermaid
+flowchart TD
+    A["Optional audit on adoption, upgrade or periodic review"] -.->|Suggested work| B["issue · File a request"]
+    B --> C["design · Open a design PR"]
+    C --> D["You review and merge to freeze the spec"]
+    D --> E["implement · One implementation PR per Issue"]
+    E --> F{"Do your acceptance tests pass?"}
+    F -->|Yes| G["You review and merge"]
+    F -->|Implementation defect| E
+    E -.->|Spec problem| H["Stop and start a separate design PR"]
+    H --> D
+```
+
+## Why two PRs?
+
+Like spec-driven development (SDD), dev-process-kit starts with a written specification. It also defines how a request becomes an Issue, when the spec is frozen, and who decides whether the result meets the business need.
+
+Take **“Make overdue tasks stand out.”** In the design PR, decide whether a task due today counts as overdue and whether completed tasks should be flagged. Suppose you agree to flag only unfinished tasks due before today. Merging that PR gives the implementation and its tests a clear target.
+
+In the implementation PR, **you design and run acceptance tests**. Try yesterday’s unfinished task, one due today, and a completed task from yesterday. Only the first should be flagged. If the code gets this wrong, fix it in the same PR. If the spec itself has a gap, pause implementation and invoke `dev-process-kit:design` for a separate design PR. Resume after it merges.
+
 
 ## Skills
-
-Three core skills carry the daily flow—record a request in an Issue, agree on the requirements and specification in design documents, then implement with one PR per Issue—and `audit` supports initial adoption, plugin upgrades, and periodic checks as a read-only entry point.
 
 | Skill | Role |
 | :--- | :--- |
@@ -19,30 +47,11 @@ Three core skills carry the daily flow—record a request in an Issue, agree on 
 | `design` | Designs an Issue into four documents (`requirements.md`, `specification.md`, `architecture.md`, `tests.md`) plus separated business scenarios (`docs/scenarios/`) and ADRs (`docs/adr/`), and opens a design PR |
 | `implement` | Implements from the merged design documents, with one implementation PR per Issue |
 
-This plugin decides which design document is verified at which level of testing, and defines unit, module integration, software integration (when external dependencies exist), and system tests (acceptance testing is left to the user outside this plugin), including writing unit tests before the implementation (test-driven development, TDD), and fixes the eight kinds of verification a quality gate considers and their order. It does not decide PR format, test frameworks and tools, or the commands and thresholds of quality gates; those follow the repository's conventions and the user's instructions. See [Philosophy](docs/philosophy.md) for details.
-
-## Development flow
-
-```mermaid
-flowchart TD
-    Z["Adoption / upgrade / check"] -.->|"/dev-process-kit:audit"| A[Request]
-    A -->|"/dev-process-kit:issue"| B[Issue]
-    B -->|"/dev-process-kit:design"| C[Design PR]
-    C -->|A person reviews and merges| D[Design documents<br>Requirements & spec agreed and frozen]
-    D -->|"/dev-process-kit:implement"| E[Implementation PR]
-    E -->|A person runs acceptance tests| G{GO / NO-GO}
-    G -->|GO: a person reviews and merges| F[Issue done]
-    G -.->|NO-GO| E
-    E -.->|Design gap or error found| C
-```
-
-See [Getting Started](docs/getting-started.md) for how each step works, and [Philosophy](docs/philosophy.md) for why the flow is shaped this way.
+The plugin defines the test levels and the order of eight quality checks. The agent writes unit tests before implementation. PR format, test tools, commands, and thresholds follow your repository’s conventions and your instructions. See [Philosophy](docs/philosophy.md).
 
 ## Install
 
-Install as a plugin on Claude Code, Codex, GitHub Copilot CLI, or Antigravity so that skills are namespaced under `dev-process-kit:` (recommended). See [Getting Started](docs/getting-started.md#1-install) for per-harness install and update commands.
-
-On other harnesses, you can also install the skills directly without the `dev-process-kit:` namespace:
+Follow the [install and update instructions for your agent](docs/getting-started.md#1-install) to keep the `dev-process-kit:` namespace. On other harnesses, install the skills directly without the namespace.
 
 ```sh
 npx skills add neko3cs/dev-process-kit
